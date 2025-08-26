@@ -1,0 +1,3898 @@
+{% extends "base.html" %}
+{% block content %}
+{% load static %}
+
+    
+    <div style="width:91%;margin-left: auto;margin-right: auto;" class="border round">
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://npmcdn.com/leaflet@1.1.0/dist/leaflet.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.4.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvg@3.0.7/lib/umd.min.js"></script>
+    <style>
+        /* table, th, td {
+            border: 1px solid black;
+        } */
+
+        .config{
+          cursor: pointer;
+          border: none;
+          padding-bottom:2px;
+          /* height: 15px;
+          width: 15px; */
+          /* border: 2px solid #9fa2a4; */
+          height: 15px;
+          
+          border-radius: 5px;
+          /* background: linear-gradient(#fbfbfb, #d1d1d1);  */
+          /* background: url("{% static 'images/settings.png'%}") no-repeat; */
+        }
+
+        .dots {
+            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; /* The Arial font appears to have "square" dots */
+            font-size: 24px; /* The size of the dots */
+            line-height: 0; 
+            letter-spacing: -2px; 
+            display: inline;
+            margin-left: auto;
+            margin-right: auto
+        }
+
+        .dropdown dd ul li {
+          height: 30px;
+        }
+
+
+        #disclaimer_output{
+          font-family: arial;
+          font-size: 10px;
+         /* font-weight: bold;*/
+          text-align: left;
+          color: #000;
+          background-color: white;
+        }
+
+        #container {
+            width: 100%;
+        }
+        #second {
+            width: 100%;
+            float: left;
+            height: 100%;
+            background-color: white;
+        }
+
+        .dropbtn {
+          background-color: #093f61;
+          color: white;
+          padding: 16px;
+          font-size: 16px;
+          border: solid white;
+          width:350px;
+        }
+
+        .dropdown {
+          position: relative;
+          display: inline-block;
+        }
+
+        .dropdown-content {
+          width: 350px;
+          padding-left: 5px;
+          display: none;
+          position: absolute;
+          background-color: #f1f1f1;
+          /* min-width: 160px; */
+          box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+          z-index: 1;
+        }
+        #depth-container,
+        #graph-container {
+          position: relative;
+        }
+       .download-dropdown {
+          position: absolute;
+          top: 5px;
+          right: 5px;
+          z-index: 2000;
+        }
+
+        .download-btn {
+          padding: 5px 10px;
+          font-size: 13px;
+          background-color: #007bff;
+          color: white;
+          border: none;
+          border-radius: 3px;
+          cursor: pointer;
+        }
+        border: {
+          display: true,
+          color: '#666',
+          width: 1
+        }
+
+
+        .download-options {
+          display: none;
+          position: absolute;
+          top: 30px;
+          right: 0;
+          background-color: white;
+          border: 1px solid #ccc;
+          border-radius: 3px;
+          box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.15);
+          z-index: 9999;
+        }
+
+        .download-options a {
+          display: block;
+          padding: 6px 12px;
+          font-size: 13px;
+          color: #333;
+          text-decoration: none;
+        }
+
+        .download-options a:hover {
+          background-color: #f0f0f0;
+        }
+
+        .dropdown-content a {
+          color: black;
+          /* padding: 12px 16px; */
+          text-decoration: none;
+          display: block;
+        }
+        #depth-container {
+          pointer-events: auto;
+        }
+
+        .dropdown-content a:hover {background-color: #ddd;}
+
+        .dropdown:hover .dropdown-content {display: block;}
+
+        .dropdown:hover .dropbtn {background-color: #3e8e41;}
+
+        .leaflet-top.leaflet-right{
+            z-index: 998;
+        }
+
+        .blinking-marker {
+          position: relative;
+          width: 14px;
+          height: 14px;
+        }
+
+        .blinking-marker .center-dot {
+          width: 6px;
+          height: 6px;
+          background-color: red;
+          border-radius: 50%;
+          position: absolute;
+          top: 4px;
+          left: 4px;
+          z-index: 2;
+        }
+
+        .blinking-marker .blinking-circle {
+          width: 14px;
+          height: 14px;
+          border: 2px solid rgba(255, 0, 0, 0.5);
+          border-radius: 50%;
+          position: absolute;
+          top: 0;
+          left: 0;
+          animation: blink 1s infinite;
+          z-index: 1;
+        }
+
+        @keyframes blink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.2; }
+        }
+
+
+        .leaflet-control-layers.leaflet-control {
+          background-color: #ffffff;
+          inline-size: 95%;
+          text-overflow: ellipsis;
+          overflow-x: scroll;
+          overflow-y: scroll;
+          white-space: nowrap;
+          font-size: 10px;
+          /* overflow: hidden; */
+        }
+
+        .leaflet-control-layers-group-name{font-weight:700;margin-bottom:.2em;margin-left:3px}.leaflet-control-layers-group{margin-bottom:.5em}.leaflet-control-layers-scrollbar{overflow-y:scroll;padding-right:10px}
+        
+        .dropdown dd, .dropdown dt, .dropdown ul { margin:0px; padding:0px; }
+        .dropdown dd { position:relative; }
+        .dropdown a, .dropdown a:visited { color:#ddd; text-decoration:none; outline:none;}
+        .dropdown a:hover { color:#ddd;}
+        .dropdown dt a:hover { color:#ddd; border: 1px solid #ddd;}
+        .dropdown dt a {background:#ddd  url("{% static 'images/colormaps/arrow1.png' %}") no-repeat scroll right center;  background-position: center right 5px; display:block; padding-right:12px;
+                        border:1px solid #ddd; width:100%;}
+        .dropdown dt a span {cursor:pointer;   color: black}
+        .dropdown dd ul { background:#ddd none repeat scroll 0 0; border:1px solid #d4ca9a; color:#ddd; display:none;
+                          left:0px; padding:5px 0px; position:absolute; top:2px; width:auto; min-width:170px; list-style:none;}
+        .dropdown span.value { display:none;}
+        .dropdown dd ul li a { display:block;}
+        .dropdown dd ul li a:hover { background-color:#ddd;}
+        
+        .dropdown img.flag { border:none; vertical-align:middle; margin-left:3px;  }
+       .dropdown img.flag1 {
+          display: block;
+          width: 95%;
+          padding-top: 6px;
+          height: 20px;
+          margin: 0 auto;
+          border: none;
+          /*clip-path: inset(0px 0px 7px 0px); /* top, right, bottom, left */*/
+        }
+        #graph-container {
+          width: 620px;
+          height: 320px;
+          padding: 15px;
+          padding-top: 15px;
+          background-color: white;
+          box-shadow: 0px -2px 10px rgba(0, 0, 0, 0.2);
+          position: absolute; /* NOT fixed */
+          bottom: 0px;
+          right: 0px;
+          z-index: 1000;
+          display: none;
+
+          overflow: hidden;
+        }
+
+        #graph-loading {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background-color: rgba(255,255,255,0.8);
+          z-index: 1001;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 16px;
+          font-weight: bold;
+          color: #333;
+          display: none;
+        }
+        .depth-chart-container {
+          width: 100%;
+          display: flex;
+          justify-content: flex-end; /* Pushes .chart-wrapper to right */
+        }
+
+
+        #depthChart {
+          width: 100% !important;
+          max-width: 600px;
+          height: 310px !important;
+          padding-top: 20px;
+        }
+          #container {
+            width: 100%;
+            margin-bottom: 40px;
+          }
+          #custom-layer-control {
+            width: 250px;                    /* was 270px */
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.13);
+            border: 1px solid #e4e7ec;
+            overflow: hidden;
+            position: absolute;
+            left: 10px;                      /* was 18px */
+            top: 12px;                       /* was 20px */
+            z-index: 1001;
+            font-family: 'Inter', Arial, sans-serif;
+            transition: box-shadow 0.2s;
+          }
+          #custom-layer-control:hover {
+            box-shadow: 0 8px 32px rgba(0,0,0,0.17);
+          }
+
+          .custom-layer-header {
+            background: linear-gradient(90deg, #4361ee 0%, #4cc9f0 100%);
+            padding: 7px 10px 7px 13px;      /* reduced all paddings */
+            color: #fff;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 15px;                 /* was 17px */
+            border-radius: 10px 10px 0 0;
+            cursor: move; /* if you want draggable from header */
+            user-select: none;
+            min-height: 32px;                /* sets compact header height */
+          }
+
+          .custom-layer-title {
+            letter-spacing: 0.3px;           /* less letter spacing */
+            margin-right: 6px;               /* space before minimize */
+          }
+
+          .custom-layer-minimize {
+            background: rgba(255,255,255,0.23);
+            color: #222;
+            border: none;
+            border-radius: 50%;
+            width: 22px;                     /* was 28px */
+            height: 22px;                    /* was 28px */
+            cursor: pointer;
+            outline: none;
+            font-size: 16px;                 /* was 20px */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+            box-shadow: 0 2px 8px rgba(68, 124, 244, 0.08);
+            margin-left: 2px;                /* compact left space */
+          }
+          .custom-layer-minimize:hover {
+            background: #fff;
+            color: #4361ee;
+          }
+
+          #custom-layer-content {
+            padding: 4px 6px 6px 5px;     /* less padding on all sides */
+            background: #fafbfc;
+            transition: max-height 0.2s;
+          }
+
+
+          #custom-layer-control label,
+          #custom-layer-control strong {
+            font-weight: bold;
+            margin: 3px 0 0 5px;    /* Almost no margin */
+            font-size: 10px !important;
+          }
+
+          #custom-layer-control form label {
+            display: flex;
+            align-items: center;
+            margin: 0 0 0 6px;      /* Remove top margin, small left indent */
+            font-size: 10px !important;
+            cursor: pointer;
+            min-height: 18px;       /* Just enough for radio/check + label */
+            line-height: 1.2;
+          }
+
+          #custom-layer-control .leaflet-control-layers-separator {
+            height: 1px;
+            background: #ddd;
+            margin: 2px 0;
+          }
+
+          #custom-layer-control input[type=radio],
+          #custom-layer-control input[type=checkbox] {
+            margin-right: 4px;
+          }
+
+          #custom-layer-control .config {
+            margin-left: auto;
+            background: #eee;
+            border: none;
+            padding: 0 4px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 10px;
+          }
+
+
+          #custom-layer-control.minimized {
+            height: auto;
+            min-height: 0;
+            max-height: 45px; /* adjust to your header height */
+            overflow: hidden;
+            transition: max-height 0.2s;
+          }
+          #custom-layer-control.minimized #custom-layer-content {
+            display: none;
+          }
+
+        .flagvisibility { display:none;}
+    </style>
+    
+   
+        <div id="container" style="height: 680px;">
+          <h2>Model Handler/Viewer</h2>
+          <div id="second" style="position: relative;">
+
+            <div id="map" style="height: 100%; width: 100%;">
+
+            
+
+              <div id="depth-container" style="position: relative; width: 300px; height: 330px; padding: 2px; background-color: white; box-shadow: 0px -2px 10px rgba(0, 0, 0, 0.2); position: absolute; bottom: 300px; right: 5px; z-index: 1000; display: none; flex-direction: column">
+                <div id="depth-loading" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255,255,255,0.8); z-index: 1001; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: #333; display: none;">Loading depth...</div>
+                  <button id="close-depth" style="
+                    position: absolute;
+                    top: 5px;
+                    right: 35px;
+                    background-color: #f1f1f1;
+                    color: #333;
+                    border: 1px solid #ccc;
+                    border-radius: 3px;
+                    font-size: 10px;
+                    padding: 3px 6px;
+                    cursor: pointer;
+                    z-index: 1002;
+                  ">
+                    Close
+                  </button>
+                <div id="no-depth-message" style="display: none; color: gray; text-align: center; padding-top: 120px; font-size: 14px;">No depth data available.</div>
+                <div class="chart-wrapper">
+                  <canvas id="depthChart"></canvas>
+                  <div class="download-dropdown"  id="depth-download-dropdown">
+                    <a href="#" onclick="downloadChart(window.depthChartInstance, 'png')">
+                      <img src="{% static 'images/download.png' %}" alt="Download" style="width: 20px; height: 20px; cursor: pointer;">
+                    </a>                    
+                    <div class="download-options">
+                      <a href="#" onclick="downloadChart(window.depthChartInstance, 'png')">PNG</a>
+                      <a href="#" onclick="downloadChart(window.depthChartInstance, 'jpeg')">JPEG</a>
+                      <a href="#" onclick="downloadChart(window.depthChartInstance, 'pdf')">PDF</a>
+                      <a href="#" onclick="downloadChart(window.depthChartInstance, 'csv')">CSV</a>
+                      <a href="#" onclick="downloadChart(window.depthChartInstance, 'svg')">SVG</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="graph-container" style= "bottom: 5px; right:5px;">
+                <div id="graph-loading">Loading graph...</div>
+                <div id="selected-coords-display" style="position: absolute; bottom: 15px; right:15px; left: 10px; font-size: 12px; color: #444;"></div>
+                <div id="no-data-message" style="display: none; color: gray; text-align: center; padding-top: 120px; font-size: 14px;">
+                  No data available at this location.
+                </div>
+                <button id="profile-btn" style="
+                  position: absolute;
+                  top: 5px;
+                  right: 80px;
+                  z-index: 1001;
+                  background-color: #f1f1f1;
+                  color: #333;
+                  border: 1px solid #ccc;
+                  border-radius: 3px;
+                  font-size: 10px;
+                  padding: 3px 6px;
+                  cursor: pointer;
+                ">
+                  Show Depth Profile
+                </button>
+
+                <button id="close-graph" style="
+                  position: absolute;
+                  top: 5px;
+                  right: 35px;
+                  background-color: #f1f1f1;
+                  color: #333;
+                  border: 1px solid #ccc;
+                  border-radius: 3px;
+                  font-size: 10px;
+                  padding: 3px 6px;
+                  cursor: pointer;
+                  z-index: 1001;
+                ">
+                  Close
+                </button>
+
+                <div class="chart-wrapper">
+                  <canvas id="timeSeriesChart"></canvas>
+                  <div class="download-dropdown" id="timeseries-download-dropdown">
+                    <a href="#" onclick="downloadChart(window.chartInstance, 'png')">
+                      <img src="{% static 'images/download.png' %}" alt="Download" style="width: 20px; height: 20px; cursor: pointer;">
+                    </a>                     
+                    <div class="download-options">
+                      <a href="#" onclick="downloadChart(window.chartInstance, 'png')">PNG</a>
+                      <a href="#" onclick="downloadChart(window.chartInstance, 'jpeg')">JPEG</a>
+                      <a href="#" onclick="downloadChart(window.chartInstance, 'pdf')">PDF</a>
+                      <a href="#" onclick="downloadChart(window.chartInstance, 'csv')">CSV</a>
+                      <a href="#" onclick="downloadChart(window.chartInstance, 'svg')">SVG</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          <div id="custom-layer-control" class="leaflet-control leaflet-control-layers leaflet-control-layers-expanded">
+            <div class="custom-layer-header">
+              <span class="custom-layer-title">Layers</span>
+              <button id="btn-minimize-custom-layer" class="custom-layer-minimize" aria-label="Minimize/Expand panel">
+                <span id="custom-layer-icon" style="font-size:18px;">&#x2212;</span> <!-- minus sign -->
+              </button>
+            </div>
+            <div id="custom-layer-content">
+              <!-- Your panel content below -->
+              <div class="leaflet-control-layers-base">
+                <strong>Base layers</strong>
+                <form id="baselayer-radio-group"></form>
+              </div>
+              <div class="leaflet-control-layers-separator"></div>
+              <label><div><span>Global</span></div></label>
+              <form id="global-overlay-radio-group"></form>
+              <div class="leaflet-control-layers-separator"></div>
+              <label><div><span>Gulf of America TX-LA Shelve Model</span></div></label>
+              <form id="gulf-overlay-radio-group"></form>
+              <div class="leaflet-control-layers-separator"></div>
+              <label><div><span>GoA-CHFS Ocean Model (1 km)</span></div></label>
+              <form id="goa-overlay-radio-group"></form>
+              <div class="leaflet-control-layers-separator"></div>
+              <label><div><span>NOAA NGOFS2</span></div></label>
+              <form id="ngofs-overlay-radio-group"></form>
+              <div class="leaflet-control-layers-separator"></div>
+              <label><div><span>NAS UGOS3 Model products</span></div></label>
+              <form id="model-products-overlay-radio-group"></form>
+            </div>
+          </div>
+
+
+
+            <div id="disclaimer_container" style="z-index: 1005;position: absolute; opacity:1; left: 5px;  bottom: 50px; color:white; visibility: hidden;">
+              <div id="minimize_button_disclaimer">
+                <button id="btn_minimize_disclaimer" style="float: left; color: red; font-size: 10px;">Close</button>
+              </div>
+              <table width="100%" style="border:0;">
+                <tr >
+                  <td width="80%"  style="color:#FFF; background-color: black;padding-left:5px; font-family: arial; font-size: 10px">SETTINGS</td>
+                </tr>
+              </table>
+              <div id="disclaimer_output" style="width:300px">    
+                <table style="margin-right: 20px; padding: 5px; text-align: justify; font-size: 10px;width:300px;">
+                    <tr>
+                      <td colspan="2">
+                        <div><span style="font-weight: bold;">Description:</span>
+                        <div id="description" style="max-height: 100px; width:100%; overflow:auto;"></div>
+                        </div>
+                        <br>
+                      </td>
+                    </tr>
+                    <tr >
+                      <td style="width:30%; ">
+                        <div id="authorHeader" style="width:100%;overflow:auto;"></div>
+                      </td>
+                      <td style="width:70%">
+                        <div id="author" style="width:100%;overflow:auto;"></div>
+                      </td>                        
+                    </tr>
+                    <tr >
+                      <td style="width:30%; ">
+                        <div id="emailHeader" style="width:100%;overflow:auto;"></div>
+                      </td>
+                      <td style="width:70%;">
+                        <div id="email" style="width:100%;overflow:auto;"></div>
+                      </td>                        
+                    </tr>
+                    <tr>
+                      <td style="width:30%; ">
+                        <div id="data_typeHeader" style="width:100%;overflow:auto;"></div>
+                      </td>
+                      <td style="width:70%">
+                        <div id="data_type" style="width:100%;overflow:auto;"></div>
+                      </td>                        
+                    </tr>
+                    <tr>
+                      <td colspan="2"><a id="data_url" href="#" style="width:100%;overflow:auto;">Data link</div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="2"><hr>
+                      </td>
+                    </tr>
+                    <tbody id="style-control">
+                      <tr>
+                        <td style="width:30%; display: inline;">
+                          <!-- <p> -->
+                            <label style="white-space: nowrap;overflow: hidden;text-overflow: ellipsis; float: left;" for="amount_opacity" >Layer Opacity (%)</label>
+                            
+                            <input type="text" id="amount_opacity" readonly style="border:0; width: 100%; color:#1e29c2; font-size: 10px; font-weight: bold;">
+                          <!-- </p> -->
+                        </td>
+                        <td style="width:70%">
+                          <div id="slider"></div>
+                          </br>
+                        </td>                        
+                      </tr>
+                      <tr id="colorscale-row">
+                        <td style="width:30%; display: inline;" >
+                        <!-- <p> -->
+                          <label for="amount" style="white-space: nowrap;overflow: hidden;text-overflow: ellipsis;">Colorscale Range : </label>
+                          <input type="text" id="amount" readonly style="border:0; width: 100%;  color:#1e29c2; font-size: 10px; font-weight: bold;">
+                        <!-- </p> -->
+                         
+                        
+                        </td>
+                        <td style="width:70%; ">
+                          <div id="slider-range"></div>
+                          </br>
+                        </td>   
+                        
+                      </tr>
+                      <tr >
+                        <td style="width:30%; display: inline; ">
+                          <label style="white-space: nowrap;overflow: hidden;text-overflow: ellipsis;">Color Pallettes</label>
+                                         
+                        </td>
+                        <td style="width:70%;">
+                          <dl id="sample" class="dropdown" style="width: 100%; display: inline;">
+                            <dt>
+                              <a href="#" value="default" name="linestyle">
+                                <img id="palette-img" class="flag1" src="{% static 'images/default-scalar/default.png' %}" title="default" alt="default" data-value="default" height="40" width="95%">
+                                <span id="palette-label" class="value">default</span>
+                              </a>
+                            </dt>
+                            <dd>
+                              <ul style="max-height: 100px; overflow-y: auto; padding-right: 8px;">
+                                <li><a href="#" value="default"><img class="flag" src="{% static 'images/default-scalar/default.png' %}" data-value="default" height="20" width="95%"><span class="value">default</span></a></li>
+                                <li><a href="#" value="default-inv"><img class="flag" src="{% static 'images/default-scalar/default-inv.png' %}" data-value="default-inv" height="20" width="95%"><span class="value">default-inv</span></a></li>
+
+                                <li><a href="#" value="div-PuOr"><img class="flag" src="{% static 'images/default-scalar/div-PuOr.png' %}" data-value="div-PuOr" height="20" width="95%"><span class="value">div-PuOr</span></a></li>
+                                <li><a href="#" value="div-PuOr-inv"><img class="flag" src="{% static 'images/default-scalar/div-PuOr-inv.png' %}" data-value="div-PuOr-inv" height="20" width="95%"><span class="value">div-PuOr-inv</span></a></li>
+
+                                <li><a href="#" value="div-BrBG-inv"><img class="flag" src="{% static 'images/default-scalar/div-BrBG-inv.png' %}" data-value="div-BrBG-inv" height="20" width="95%"><span class="value">div-BrBG-inv</span></a></li>
+                                <li><a href="#" value="div-RdBu-inv"><img class="flag" src="{% static 'images/default-scalar/div-RdBu-inv.png' %}" data-value="div-RdBu-inv" height="20" width="95%"><span class="value">div-RdBu-inv</span></a></li>
+                                <li><a href="#" value="div-BrBG"><img class="flag" src="{% static 'images/default-scalar/div-BrBG.png' %}" data-value="div-BrBG" height="20" width="95%"><span class="value">div-BrBG</span></a></li>
+                                <li><a href="#" value="div-RdBu"><img class="flag" src="{% static 'images/default-scalar/div-RdBu.png' %}" data-value="div-RdBu" height="20" width="95%"><span class="value">div-RdBu</span></a></li>
+
+                                <li><a href="#" value="psu-inferno"><img class="flag" src="{% static 'images/default-scalar/psu-inferno.png' %}" data-value="psu-inferno" height="20" width="95%"><span class="value">psu-inferno</span></a></li>
+                                <li><a href="#" value="psu-inferno-inv"><img class="flag" src="{% static 'images/default-scalar/psu-inferno-inv.png' %}" data-value="psu-inferno-inv" height="20" width="95%"><span class="value">psu-inferno-inv</span></a></li>
+                                <li><a href="#" value="psu-magma-inv"><img class="flag" src="{% static 'images/default-scalar/psu-magma-inv.png' %}" data-value="psu-magma-inv" height="20" width="95%"><span class="value">psu-magma-inv</span></a></li>
+
+                                <li><a href="#" value="seq-BkRd-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BkRd-inv.png' %}" data-value="seq-BkRd-inv" height="20" width="95%"><span class="value">seq-BkRd-inv</span></a></li>
+                                <li><a href="#" value="seq-BkRd"><img class="flag" src="{% static 'images/default-scalar/seq-BkRd.png' %}" data-value="seq-BkRd" height="20" width="95%"><span class="value">seq-BkRd</span></a></li>
+                                <li><a href="#" value="seq-BkYl-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BkYl-inv.png' %}" data-value="seq-BkYl-inv" height="20" width="95%"><span class="value">seq-BkYl-inv</span></a></li>
+
+                                <li><a href="#" value="seq-BuYl-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BuYl-inv.png' %}" data-value="seq-BuYl-inv" height="20" width="95%"><span class="value">seq-BuYl-inv</span></a></li>
+                                <li><a href="#" value="seq-BuYl"><img class="flag" src="{% static 'images/default-scalar/seq-BuYl.png' %}" data-value="seq-BuYl" height="20" width="95%"><span class="value">seq-BuYl</span></a></li>
+
+                                <li><a href="#" value="seq-Heat-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Heat-inv.png' %}" data-value="seq-Heat-inv" height="20" width="95%"><span class="value">seq-Heat-inv</span></a></li>
+                                <li><a href="#" value="seq-Heat"><img class="flag" src="{% static 'images/default-scalar/seq-Heat.png' %}" data-value="seq-Heat" height="20" width="95%"><span class="value">seq-Heat</span></a></li>
+
+                                <li><a href="#" value="seq-Purples-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Purples-inv.png' %}" data-value="seq-Purples-inv" height="20" width="95%"><span class="value">seq-Purples-inv</span></a></li>
+                                <li><a href="#" value="seq-Purples"><img class="flag" src="{% static 'images/default-scalar/seq-Purples.png' %}" data-value="seq-Purples" height="20" width="95%"><span class="value">seq-Purples</span></a></li>
+
+                                <li><a href="#" value="seq-YlOrRd-inv"><img class="flag" src="{% static 'images/default-scalar/seq-YlOrRd-inv.png' %}" data-value="seq-YlOrRd-inv" height="20" width="95%"><span class="value">seq-YlOrRd-inv</span></a></li>
+                                <li><a href="#" value="seq-YlOrRd"><img class="flag" src="{% static 'images/default-scalar/seq-YlOrRd.png' %}" data-value="seq-YlOrRd" height="20" width="95%"><span class="value">seq-YlOrRd</span></a></li>
+
+                                <li><a href="#" value="seq-BkYl"><img class="flag" src="{% static 'images/default-scalar/seq-BkYl.png' %}" data-value="seq-BkYl" height="20" width="95%"><span class="value">seq-BkYl</span></a></li>
+                                <li><a href="#" value="seq-cubeYF-inv"><img class="flag" src="{% static 'images/default-scalar/seq-cubeYF-inv.png' %}" data-value="seq-cubeYF-inv" height="20" width="95%"><span class="value">seq-cubeYF-inv</span></a></li>
+                                <li><a href="#" value="seq-Oranges-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Oranges-inv.png' %}" data-value="seq-Oranges-inv" height="20" width="95%"><span class="value">seq-Oranges-inv</span></a></li>
+                                <li><a href="#" value="seq-RdPu-inv"><img class="flag" src="{% static 'images/default-scalar/seq-RdPu-inv.png' %}" data-value="seq-RdPu-inv" height="20" width="95%"><span class="value">seq-RdPu-inv</span></a></li>
+                                <li><a href="#" value="x-Ncview-inv"><img class="flag" src="{% static 'images/default-scalar/x-Ncview-inv.png' %}" data-value="x-Ncview-inv" height="20" width="95%"><span class="value">x-Ncview-inv</span></a></li>
+                                <li><a href="#" value="div-BrBG"><img class="flag" src="{% static 'images/default-scalar/div-BrBG.png' %}" data-value="div-BrBG" height="20" width="95%"><span class="value">div-BrBG</span></a></li>
+                                <li><a href="#" value="div-RdBu"><img class="flag" src="{% static 'images/default-scalar/div-RdBu.png' %}" data-value="div-RdBu" height="20" width="95%"><span class="value">div-RdBu</span></a></li>
+                                <li><a href="#" value="psu-magma"><img class="flag" src="{% static 'images/default-scalar/psu-magma.png' %}" data-value="psu-magma" height="20" width="95%"><span class="value">psu-magma</span></a></li>
+                                <li><a href="#" value="seq-BkYl"><img class="flag" src="{% static 'images/default-scalar/seq-BkYl.png' %}" data-value="seq-BkYl" height="20" width="95%"><span class="value">seq-BkYl</span></a></li>
+                                <li><a href="#" value="seq-cubeYF"><img class="flag" src="{% static 'images/default-scalar/seq-cubeYF.png' %}" data-value="seq-cubeYF" height="20" width="95%"><span class="value">seq-cubeYF</span></a></li>
+                                <li><a href="#" value="seq-Oranges"><img class="flag" src="{% static 'images/default-scalar/seq-Oranges.png' %}" data-value="seq-Oranges" height="20" width="95%"><span class="value">seq-Oranges</span></a></li>
+                                <li><a href="#" value="seq-RdPu"><img class="flag" src="{% static 'images/default-scalar/seq-RdPu.png' %}" data-value="seq-RdPu" height="20" width="95%"><span class="value">seq-RdPu</span></a></li>
+                                <li><a href="#" value="x-Ncview"><img class="flag" src="{% static 'images/default-scalar/x-Ncview.png' %}" data-value="x-Ncview" height="20" width="95%"><span class="value">x-Ncview</span></a></li>
+
+                                <li><a href="#" value="div-BuRd2-inv"><img class="flag" src="{% static 'images/default-scalar/div-BuRd2-inv.png' %}" data-value="div-BuRd2-inv" height="20" width="95%"><span class="value">div-BuRd2-inv</span></a></li>
+                                <li><a href="#" value="div-RdGy-inv"><img class="flag" src="{% static 'images/default-scalar/div-RdGy-inv.png' %}" data-value="div-RdGy-inv" height="20" width="95%"><span class="value">div-RdGy-inv</span></a></li>
+                                <li><a href="#" value="psu-plasma-inv"><img class="flag" src="{% static 'images/default-scalar/psu-plasma-inv.png' %}" data-value="psu-plasma-inv" height="20" width="95%"><span class="value">psu-plasma-inv</span></a></li>
+                                <li><a href="#" value="seq-BlueHeat-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BlueHeat-inv.png' %}" data-value="seq-BlueHeat-inv" height="20" width="95%"><span class="value">seq-BlueHeat-inv</span></a></li>
+                                <li><a href="#" value="seq-GnBu-inv"><img class="flag" src="{% static 'images/default-scalar/seq-GnBu-inv.png' %}" data-value="seq-GnBu-inv" height="20" width="95%"><span class="value">seq-GnBu-inv</span></a></li>
+                                <li><a href="#" value="seq-OrRd-inv"><img class="flag" src="{% static 'images/default-scalar/seq-OrRd-inv.png' %}" data-value="seq-OrRd-inv" height="20" width="95%"><span class="value">seq-OrRd-inv</span></a></li>
+                                <li><a href="#" value="seq-Reds-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Reds-inv.png' %}" data-value="seq-Reds-inv" height="20" width="95%"><span class="value">seq-Reds-inv</span></a></li>
+                                <li><a href="#" value="x-Occam-inv"><img class="flag" src="{% static 'images/default-scalar/x-Occam-inv.png' %}" data-value="x-Occam-inv" height="20" width="95%"><span class="value">x-Occam-inv</span></a></li>
+
+                                <li><a href="#" value="div-BuRd2"><img class="flag" src="{% static 'images/default-scalar/div-BuRd2.png' %}" data-value="div-BuRd2" height="20" width="95%"><span class="value">div-BuRd2</span></a></li>
+                                <li><a href="#" value="div-RdGy"><img class="flag" src="{% static 'images/default-scalar/div-RdGy.png' %}" data-value="div-RdGy" height="20" width="95%"><span class="value">div-RdGy</span></a></li>
+                                <li><a href="#" value="psu-plasma"><img class="flag" src="{% static 'images/default-scalar/psu-plasma.png' %}" data-value="psu-plasma" height="20" width="95%"><span class="value">psu-plasma</span></a></li>
+                                <li><a href="#" value="seq-BlueHeat"><img class="flag" src="{% static 'images/default-scalar/seq-BlueHeat.png' %}" data-value="seq-BlueHeat" height="20" width="95%"><span class="value">seq-BlueHeat</span></a></li>
+                                <li><a href="#" value="seq-GnBu"><img class="flag" src="{% static 'images/default-scalar/seq-GnBu.png' %}" data-value="seq-GnBu" height="20" width="95%"><span class="value">seq-GnBu</span></a></li>
+                                <li><a href="#" value="seq-OrRd"><img class="flag" src="{% static 'images/default-scalar/seq-OrRd.png' %}" data-value="seq-OrRd" height="20" width="95%"><span class="value">seq-OrRd</span></a></li>
+                                <li><a href="#" value="seq-Reds"><img class="flag" src="{% static 'images/default-scalar/seq-Reds.png' %}" data-value="seq-Reds" height="20" width="95%"><span class="value">seq-Reds</span></a></li>
+                                <li><a href="#" value="x-Occam"><img class="flag" src="{% static 'images/default-scalar/x-Occam.png' %}" data-value="x-Occam" height="20" width="95%"><span class="value">x-Occam</span></a></li>
+                                <li><a href="#" value="div-BuRd-inv"><img class="flag" src="{% static 'images/default-scalar/div-BuRd-inv.png' %}" data-value="div-BuRd-inv" height="20" width="95%"><span class="value">div-BuRd-inv</span></a></li>
+                                <li><a href="#" value="div-RdYlBu-inv"><img class="flag" src="{% static 'images/default-scalar/div-RdYlBu-inv.png' %}" data-value="div-RdYlBu-inv" height="20" width="95%"><span class="value">div-RdYlBu-inv</span></a></li>
+                                <li><a href="#" value="psu-viridis-inv"><img class="flag" src="{% static 'images/default-scalar/psu-viridis-inv.png' %}" data-value="psu-viridis-inv" height="20" width="95%"><span class="value">psu-viridis-inv</span></a></li>
+                                <li><a href="#" value="seq-Blues-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Blues-inv.png' %}" data-value="seq-Blues-inv" height="20" width="95%"><span class="value">seq-Blues-inv</span></a></li>
+                                <li><a href="#" value="seq-Greens-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Greens-inv.png' %}" data-value="seq-Greens-inv" height="20" width="95%"><span class="value">seq-Greens-inv</span></a></li>
+                                <li><a href="#" value="seq-PuBuGn-inv"><img class="flag" src="{% static 'images/default-scalar/seq-PuBuGn-inv.png' %}" data-value="seq-PuBuGn-inv" height="20" width="95%"><span class="value">seq-PuBuGn-inv</span></a></li>
+                                <li><a href="#" value="seq-YlGnBu-inv"><img class="flag" src="{% static 'images/default-scalar/seq-YlGnBu-inv.png' %}" data-value="seq-YlGnBu-inv" height="20" width="95%"><span class="value">seq-YlGnBu-inv</span></a></li>
+                                <li><a href="#" value="x-Rainbow-inv"><img class="flag" src="{% static 'images/default-scalar/x-Rainbow-inv.png' %}" data-value="x-Rainbow-inv" height="20" width="95%"><span class="value">x-Rainbow-inv</span></a></li>
+
+                                <li><a href="#" value="div-BuRd"><img class="flag" src="{% static 'images/default-scalar/div-BuRd.png' %}" data-value="div-BuRd" height="20" width="95%"><span class="value">div-BuRd</span></a></li>
+                                <li><a href="#" value="div-RdYlBu"><img class="flag" src="{% static 'images/default-scalar/div-RdYlBu.png' %}" data-value="div-RdYlBu" height="20" width="95%"><span class="value">div-RdYlBu</span></a></li>
+                                <li><a href="#" value="psu-viridis"><img class="flag" src="{% static 'images/default-scalar/psu-viridis.png' %}" data-value="psu-viridis" height="20" width="95%"><span class="value">psu-viridis</span></a></li>
+                                <li><a href="#" value="seq-Blues"><img class="flag" src="{% static 'images/default-scalar/seq-Blues.png' %}" data-value="seq-Blues" height="20" width="95%"><span class="value">seq-Blues</span></a></li>
+                                <li><a href="#" value="seq-Greens"><img class="flag" src="{% static 'images/default-scalar/seq-Greens.png' %}" data-value="seq-Greens" height="20" width="95%"><span class="value">seq-Greens</span></a></li>
+                                <li><a href="#" value="seq-PuBuGn"><img class="flag" src="{% static 'images/default-scalar/seq-PuBuGn.png' %}" data-value="seq-PuBuGn" height="20" width="95%"><span class="value">seq-PuBuGn</span></a></li>
+                                <li><a href="#" value="seq-YlGnBu"><img class="flag" src="{% static 'images/default-scalar/seq-YlGnBu.png' %}" data-value="seq-YlGnBu" height="20" width="95%"><span class="value">seq-YlGnBu</span></a></li>
+                                <li><a href="#" value="x-Rainbow"><img class="flag" src="{% static 'images/default-scalar/x-Rainbow.png' %}" data-value="x-Rainbow" height="20" width="95%"><span class="value">x-Rainbow</span></a></li>
+
+                                <li><a href="#" value="div-PiYG-inv"><img class="flag" src="{% static 'images/default-scalar/div-PiYG-inv.png' %}" data-value="div-PiYG-inv" height="20" width="95%"><span class="value">div-PiYG-inv</span></a></li>
+                                <li><a href="#" value="div-RdYlGn-inv"><img class="flag" src="{% static 'images/default-scalar/div-RdYlGn-inv.png' %}" data-value="div-RdYlGn-inv" height="20" width="95%"><span class="value">div-RdYlGn-inv</span></a></li>
+                                <li><a href="#" value="seq-BkBu-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BkBu-inv.png' %}" data-value="seq-BkBu-inv" height="20" width="95%"><span class="value">seq-BkBu-inv</span></a></li>
+                                <li><a href="#" value="seq-BuGn-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BuGn-inv.png' %}" data-value="seq-BuGn-inv" height="20" width="95%"><span class="value">seq-BuGn-inv</span></a></li>
+                                <li><a href="#" value="seq-Greys-inv"><img class="flag" src="{% static 'images/default-scalar/seq-Greys-inv.png' %}" data-value="seq-Greys-inv" height="20" width="95%"><span class="value">seq-Greys-inv</span></a></li>
+                                <li><a href="#" value="seq-PuBu-inv"><img class="flag" src="{% static 'images/default-scalar/seq-PuBu-inv.png' %}" data-value="seq-PuBu-inv" height="20" width="95%"><span class="value">seq-PuBu-inv</span></a></li>
+                                <li><a href="#" value="seq-YlGn-inv"><img class="flag" src="{% static 'images/default-scalar/seq-YlGn-inv.png' %}" data-value="seq-YlGn-inv" height="20" width="95%"><span class="value">seq-YlGn-inv</span></a></li>
+                                <li><a href="#" value="x-Sst-inv"><img class="flag" src="{% static 'images/default-scalar/x-Sst-inv.png' %}" data-value="x-Sst-inv" height="20" width="95%"><span class="value">x-Sst-inv</span></a></li>
+                                <li><a href="#" value="div-PiYG"><img class="flag" src="{% static 'images/default-scalar/div-PiYG.png' %}" data-value="div-PiYG" height="20" width="95%"><span class="value">div-PiYG</span></a></li>
+                                <li><a href="#" value="div-RdYlGn"><img class="flag" src="{% static 'images/default-scalar/div-RdYlGn.png' %}" data-value="div-RdYlGn" height="20" width="95%"><span class="value">div-RdYlGn</span></a></li>
+                                <li><a href="#" value="seq-BkBu"><img class="flag" src="{% static 'images/default-scalar/seq-BkBu.png' %}" data-value="seq-BkBu" height="20" width="95%"><span class="value">seq-BkBu</span></a></li>
+                                <li><a href="#" value="seq-BuGn"><img class="flag" src="{% static 'images/default-scalar/seq-BuGn.png' %}" data-value="seq-BuGn" height="20" width="95%"><span class="value">seq-BuGn</span></a></li>
+                                <li><a href="#" value="seq-Greys"><img class="flag" src="{% static 'images/default-scalar/seq-Greys.png' %}" data-value="seq-Greys" height="20" width="95%"><span class="value">seq-Greys</span></a></li>
+                                <li><a href="#" value="seq-PuBu"><img class="flag" src="{% static 'images/default-scalar/seq-PuBu.png' %}" data-value="seq-PuBu" height="20" width="95%"><span class="value">seq-PuBu</span></a></li>
+                                <li><a href="#" value="seq-YlGn"><img class="flag" src="{% static 'images/default-scalar/seq-YlGn.png' %}" data-value="seq-YlGn" height="20" width="95%"><span class="value">seq-YlGn</span></a></li>
+                                <li><a href="#" value="x-Sst"><img class="flag" src="{% static 'images/default-scalar/x-Sst.png' %}" data-value="x-Sst" height="20" width="95%"><span class="value">x-Sst</span></a></li>
+
+                                <li><a href="#" value="div-PRGn-inv"><img class="flag" src="{% static 'images/default-scalar/div-PRGn-inv.png' %}" data-value="div-PRGn-inv" height="20" width="95%"><span class="value">div-PRGn-inv</span></a></li>
+                                <li><a href="#" value="div-Spectral-inv"><img class="flag" src="{% static 'images/default-scalar/div-Spectral-inv.png' %}" data-value="div-Spectral-inv" height="20" width="95%"><span class="value">div-Spectral-inv</span></a></li>
+                                <li><a href="#" value="seq-BkGn-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BkGn-inv.png' %}" data-value="seq-BkGn-inv" height="20" width="95%"><span class="value">seq-BkGn-inv</span></a></li>
+                                <li><a href="#" value="seq-BuPu-inv"><img class="flag" src="{% static 'images/default-scalar/seq-BuPu-inv.png' %}" data-value="seq-BuPu-inv" height="20" width="95%"><span class="value">seq-BuPu-inv</span></a></li>
+                                <li><a href="#" value="seq-GreysRev-inv"><img class="flag" src="{% static 'images/default-scalar/seq-GreysRev-inv.png' %}" data-value="seq-GreysRev-inv" height="20" width="95%"><span class="value">seq-GreysRev-inv</span></a></li>
+                                <li><a href="#" value="seq-PuRd-inv"><img class="flag" src="{% static 'images/default-scalar/seq-PuRd-inv.png' %}" data-value="seq-PuRd-inv" height="20" width="95%"><span class="value">seq-PuRd-inv</span></a></li>
+                                <li><a href="#" value="seq-YlOrBr-inv"><img class="flag" src="{% static 'images/default-scalar/seq-YlOrBr-inv.png' %}" data-value="seq-YlOrBr-inv" height="20" width="95%"><span class="value">seq-YlOrBr-inv</span></a></li>
+                                <li><a href="#" value="div-PRGn"><img class="flag" src="{% static 'images/default-scalar/div-PRGn.png' %}" data-value="div-PRGn" height="20" width="95%"><span class="value">div-PRGn</span></a></li>
+                                <li><a href="#" value="div-Spectral"><img class="flag" src="{% static 'images/default-scalar/div-Spectral.png' %}" data-value="div-Spectral" height="20" width="95%"><span class="value">div-Spectral</span></a></li>
+                                <li><a href="#" value="seq-BkGn"><img class="flag" src="{% static 'images/default-scalar/seq-BkGn.png' %}" data-value="seq-BkGn" height="20" width="95%"><span class="value">seq-BkGn</span></a></li>
+                                <li><a href="#" value="seq-BuPu"><img class="flag" src="{% static 'images/default-scalar/seq-BuPu.png' %}" data-value="seq-BuPu" height="20" width="95%"><span class="value">seq-BuPu</span></a></li>
+                                <li><a href="#" value="seq-GreysRev"><img class="flag" src="{% static 'images/default-scalar/seq-GreysRev.png' %}" data-value="seq-GreysRev" height="20" width="95%"><span class="value">seq-GreysRev</span></a></li>
+                                <li><a href="#" value="seq-PuRd"><img class="flag" src="{% static 'images/default-scalar/seq-PuRd.png' %}" data-value="seq-PuRd" height="20" width="95%"><span class="value">seq-PuRd</span></a></li>
+                                <li><a href="#" value="seq-YlOrBr"><img class="flag" src="{% static 'images/default-scalar/seq-YlOrBr.png' %}" data-value="seq-YlOrBr" height="20" width="95%"><span class="value">seq-YlOrBr</span></a></li>
+
+                              </ul>
+                            </dd>
+                          </dl>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colspan="2"><hr>
+                        </td>
+                      </tr>
+                  <tr>
+                    <td  colspan="2"><a id="restore_link" href="#" >Restore Defaults</a>
+                    </td>
+                  </tr>
+                </tbody>
+                </table>
+              </div>
+            </div>
+  
+          </div>
+
+
+        </div>      
+
+        <script src="https://npmcdn.com/leaflet@1.1.0/dist/leaflet.js"></script>
+        <script src="https://cdn.rawgit.com/heigeo/leaflet.wms/gh-pages/dist/leaflet.wms.js"></script>
+        <script src="https://unpkg.com/esri-leaflet@2.5.1/dist/esri-leaflet.js"
+        integrity="sha512-q7X96AASUF0hol5Ih7AeZpRF6smJS55lcvy+GLWzJfZN+31/BQ8cgNx2FGF+IQSA4z2jHwB20vml+drmooqzzQ=="
+        crossorigin=""></script>
+
+
+
+
+        
+        <!-- d3 -->
+        <script src="https://d3js.org/d3.v5.min.js"></script>
+        <!--leaflet-velocity-->
+        <link rel="stylesheet" href="{% static 'css/leaflet-velocity.css' %}" />
+        <script src="{% static 'js/leaflet-velocity.js' %}"></script>
+        <link rel="stylesheet" href="{% static 'css/L.Control.Layers.Tree.css'%}" crossorigin=""/>
+        <script src="{%  static 'js/L.Control.Layers.Tree.js'%}"></script>
+        <link rel="stylesheet" href="{%  static 'css/maps.css' %}" />
+        <link rel="stylesheet" href="{%  static 'css/layer_settings.css' %}" />
+
+        <script src="https://code.jquery.com/jquery-1.11.3.min.js"></script>
+        <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.11.3/jquery-ui.min.js" type="text/javascript"></script>
+        <link rel="stylesheet" href="https://code.jquery.com/ui/1.10.3/themes/smoothness/jquery-ui.css" />
+
+        <script src="{%  static 'js/ActiveLayers.js'%}"></script>
+        
+        <script src="https://unpkg.com/leaflet-tilelayer-wmts/dist/leaflet-tilelayer-wmts.js"></script>
+
+        <script>
+        $(document).ready(function() {
+          $("#disclaimer_container").draggable({ containment: "parent" });
+          $("#custom-layer-control").draggable({ containment: "parent" }); // Updated line
+
+          $("#btn_minimize").click(function() {
+            $("#data_output").slideToggle("slow");
+          });
+          $("#btn_minimize_disclaimer").click(function() {
+            var e = document.getElementById("disclaimer_container");
+            if (e.style.visibility !== "hidden") {
+              e.style.visibility = "hidden";
+            } else {
+              e.style.visibility = "visible";
+            }
+          });
+          document.getElementById('profile-btn').disabled = true;
+          document.getElementById('close-depth').addEventListener('click', function () {
+            document.getElementById('depth-container').style.display = 'none';
+          });
+          var currentGlobalOverlay = null;
+          $("#btn-minimize-custom-layer").click(function() {
+            // Remove any inline height set by jQuery UI draggable
+            $("#custom-layer-control").css("height", "");
+            
+            $("#custom-layer-control").toggleClass("minimized");
+
+            // Toggle icon (minus/plus)
+            let $icon = $("#custom-layer-icon");
+            if ($("#custom-layer-control").hasClass("minimized")) {
+              $icon.html("+");
+            } else {
+              $icon.html("&#x2212;");
+            }
+          });
+
+
+
+          let activeLayerType = 'salinity'; // default
+
+          const TXLA_ELEVATIONS = [
+            1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 15.0, 20.0, 25.0, 30.0,
+            40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0, 125.0, 150.0, 200.0,
+            300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0, 1000.0
+          ];
+
+          var layerControl_copy2 = null;
+          function ifonedigit(s){
+              if(s.length == 1){
+                return "0"+s;
+              }
+              else{
+                return s;
+              }
+            }
+            // Initialize model products overlays object early
+            var modelProductsOverlays = {};
+            
+            var today = new Date();
+            var year = today.getFullYear();
+            var month = ifonedigit(String(today.getMonth()+1));
+            var day = ifonedigit(String(today.getDate()));
+            var hour = ifonedigit(String(today.getHours()));
+            var minutes = ifonedigit(String(today.getMinutes()));
+            var seconds = ifonedigit(String(today.getSeconds()));
+            var layerDate = year+'-'+month+'-'+day+'T'+ hour + ":" + minutes + ":" + seconds +'Z';
+       
+
+            let tx_la_max, tx_la_min, goa_chfs_max, goa_chfs_min;
+            let tx_la_closestTime, goa_chfs_closestTime;
+            // let lsu_rivers_time,lsu_rivers_timestamp;
+
+            async function getTimeRangeForSaltViaProxy(wmsUrl) {
+                const capabilitiesUrl = wmsUrl.split('?')[0] +
+                    '?service=WMS&version=1.3.0&request=GetCapabilities';
+                const proxyUrl = `/proxy/?url=${encodeURIComponent(capabilitiesUrl)}`;
+                const response = await fetch(proxyUrl);
+                const xmlText = await response.text();
+
+                const parser = new DOMParser();
+                const xml = parser.parseFromString(xmlText, "application/xml");
+
+                const layers = xml.getElementsByTagName('Layer');
+                for (let layer of layers) {
+                    const nameNode = layer.getElementsByTagName('Name')[0];
+                    if (nameNode && nameNode.textContent.trim() === 'salt') {
+                        const timeNode = Array.from(layer.getElementsByTagName('Dimension'))
+                            .find(dim => dim.getAttribute('name') === 'time');
+                        if (timeNode) {
+                            const [min, max, interval] = timeNode.textContent.trim().split('/');
+                            return { 
+                                min, 
+                                max, 
+                                interval, 
+                                allTimes: timeNode.textContent.trim().includes(",") 
+                                    ? timeNode.textContent.trim().split(",") 
+                                    : generateTimes(min, max, interval)
+                            };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            // Helper to generate times if the server uses interval format
+            function generateTimes(min, max, interval) {
+                const times = [];
+                let current = new Date(min);
+                const maxDate = new Date(max);
+
+                const match = interval.match(/PT?(\d+)([HMS])/); // simplistic hour/min/sec parser
+                let stepMs = 0;
+                if (match) {
+                    const value = parseInt(match[1], 10);
+                    const unit = match[2];
+                    if (unit === 'H') stepMs = value * 3600 * 1000;
+                    else if (unit === 'M') stepMs = value * 60 * 1000;
+                    else if (unit === 'S') stepMs = value * 1000;
+                }
+
+                while (current <= maxDate) {
+                    times.push(current.toISOString());
+                    current = new Date(current.getTime() + stepMs);
+                }
+                return times;
+            }
+
+            // Find the closest time <= now
+            function findClosestPastTime(times) {
+                const now = new Date();
+                let closest = null;
+                for (let t of times) {
+                    const dt = new Date(t);
+                    if (dt <= now && (!closest || dt > closest)) {
+                        closest = dt;
+                    }
+                }
+                return closest ? closest.toISOString() : null;
+            }
+
+            function getNearestTargetHourTimestamp() {
+              const n = new Date();
+              const h = n.getUTCHours();
+              const d = [0, 6, 12, 18];
+              let c = d.find(hour => hour >= h);
+              if (c === undefined) {
+                c = d[0];
+                n.setUTCDate(n.getUTCDate() + 1);
+              }
+              n.setUTCHours(c, 0, 0, 0);
+              return n.toISOString().replace(/:\d{2}\.\d{3}Z$/, ':00');
+            }
+
+            // async function getRiversLayerId(ts,layer) {
+            //   let baseUrl = "";
+            //   if(layer === 'streamflow'){
+            //     baseUrl = "https://flood.lsu.edu/api/variables/Channels/Channels/DEFAULT";
+            //   }
+            //   if(layer === 'temperature'){
+            //     baseUrl = "https://flood.lsu.edu/api/variables/Land/TG/DEFAULT";
+            //   }
+            //   if(layer === 'rainfall'){
+            //     baseUrl = "https://flood.lsu.edu/api/variables/Land/RAINRATE/DEFAULT";
+            //   }
+            //   if(layer === 'soilmoisture'){
+            //     baseUrl = "https://flood.lsu.edu/api/variables/Land/SOIL_M1/DEFAULT";
+            //   }
+            //   const url = `/proxy-wms/?url=${encodeURIComponent(baseUrl)}`;
+            //   const response = await fetch(url);
+            //   const data = await response.json();
+            //   const layerId = data.timeSeriesPayload[ts][0];
+            //   if(layer === 'streamflow'){
+            //     return 'rovis:' + layerId;
+            //   }
+            //   return layerId;
+            // }
+
+            // Function to get latest model file from THREDDS catalog
+            async function getLatestModelFile(modelType) {
+                const catalogUrl = `https://gulfhub.tamucc.edu/thredds/catalog/UGOS3/MASTR_MODELS/${modelType}/catalog.xml`;
+                
+                try {
+                    const response = await fetch(`/proxy/?url=${encodeURIComponent(catalogUrl)}`);
+                    const xmlText = await response.text();
+                    
+                    // Parse XML to find .nc file datasets
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+                    
+                    // Get all dataset elements with .nc files
+                    const datasets = Array.from(xmlDoc.getElementsByTagName('dataset'))
+                        .filter(ds => {
+                            const name = ds.getAttribute('name');
+                            return name && name.includes('.nc') && name.includes('2025');
+                        })
+                        .map(ds => ds.getAttribute('name'))
+                        .sort((a, b) => b.localeCompare(a)); // Sort descending to get latest
+                    return datasets[0];
+                } catch (error) {
+                    console.warn(`Failed to get latest ${modelType} file:`, error);
+                    return null;
+                }
+            }
+
+            (async function() {
+                const tx_la_url = "https://gcoos5.geos.tamu.edu/thredds/wms/ROFS_latest/txla2_his_f_latest_z.nc";
+                const goa_chfs_url = "https://gcoos5.geos.tamu.edu/thredds/wms/GoA_CHFS_latestday/GoA-CHFS_ocean1km.nc";
+                // lsu_rivers_timestamp = getNearestTargetHourTimestamp();
+                // lsu_rivers_time = new Date(lsu_rivers_timestamp);
+                // console.log(lsu_rivers_time,lsu_rivers_timestamp);
+
+                const tx_la_timeRange = await getTimeRangeForSaltViaProxy(tx_la_url);
+                if (tx_la_timeRange) {
+                    tx_la_max = tx_la_timeRange.max;
+                    tx_la_min = tx_la_timeRange.min;
+                    tx_la_closestTime = findClosestPastTime(tx_la_timeRange.allTimes);
+                    console.log("TX-LA ROFS salt:", tx_la_min, tx_la_max, "Closest past time:", tx_la_closestTime);
+                } else {
+                    console.warn("No time range found for TX-LA ROFS 'salt'.");
+                }
+
+                const goa_chfs_timeRange = await getTimeRangeForSaltViaProxy(goa_chfs_url);
+                if (goa_chfs_timeRange) {
+                    goa_chfs_max = goa_chfs_timeRange.max;
+                    goa_chfs_min = goa_chfs_timeRange.min;
+                    goa_chfs_closestTime = findClosestPastTime(goa_chfs_timeRange.allTimes);
+                    console.log("GoA-CHFS salt:", goa_chfs_min, goa_chfs_max, "Closest past time:", goa_chfs_closestTime);
+                } else {
+                    console.warn("No time range found for GoA-CHFS 'salt'.");
+                }
+
+                // Get latest model files dynamically
+                console.log("Fetching latest UGOS3 model files...");
+                const latestHycom = await getLatestModelFile('hycom');
+                console.log("HYCOM - Latest file fetched:", latestHycom);
+                
+                const latestMercator = await getLatestModelFile('mercator'); 
+                console.log("Mercator - Latest file fetched:", latestMercator);
+                
+                const latestRtofs = await getLatestModelFile('rtofs');
+                console.log("RTOFS - Latest file fetched:", latestRtofs);
+
+                // Store ONLY dynamically fetched filenames - no hardcoded fallbacks
+                window.latestModelFiles = {
+                    hycom: latestHycom,
+                    mercator: latestMercator,
+                    rtofs: latestRtofs ? latestRtofs.replace('.v.nc', '').replace('.u.nc', '').replace('.nc', '') : null  // Remove extensions for RTOFS
+                };
+
+                // Initialize HYCOM layer if file is available
+                if (window.latestModelFiles.hycom) {
+                    window.hycomLayer = L.tileLayer.wms(
+                        `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/hycom/${window.latestModelFiles.hycom}`,
+                        {
+                            layers: 'water_u:water_v-group',
+                            styles: 'colored_sized_arrows/x-Rainbow',
+                            format: 'image/png',
+                            transparent: true,
+                            colorscalerange: '0,2',
+                            units: 'm/s',
+                            version: '1.1.1',
+                            srs: 'EPSG:3857',
+                            density: 16,
+                            vectorsize: 3
+                        }
+                    );
+                    
+                    // Update the model products overlays with the HYCOM layer
+                    modelProductsOverlays["HYCOM Currents"] = window.hycomLayer;
+                    
+                    // Update globalOverlays if it exists
+                    if (typeof globalOverlays !== 'undefined') {
+                        globalOverlays["HYCOM Ocean Current"] = window.hycomLayer;
+                    }
+                }
+
+                console.log("=== FINAL MODEL FILES BEING USED ===");
+                console.log("HYCOM file:", window.latestModelFiles.hycom);
+                console.log("Mercator file:", window.latestModelFiles.mercator);
+                console.log("RTOFS file:", window.latestModelFiles.rtofs);
+                console.log("=====================================");
+
+            // console.log(isoDate)
+            // isoDate_2 = '2025-05-28T00:00:00.000Z'
+            const ROFS_WMS_URL = "https://gcoos5.geos.tamu.edu/thredds/wms/ROFS_latest/txla2_his_f_latest.nc";
+            const ROFS_WMS_URL_2 = 'https://gcoos5.geos.tamu.edu/thredds/wms/ROFS_latest/txla2_his_f_latest_z.nc'
+            var TX_LA_Salinity = L.tileLayer.wms(ROFS_WMS_URL_2, {
+                layers: "salt",
+                styles: "raster/psu-viridis",
+                format: "image/png",
+                transparent: true,
+                colorscalerange: "5,38",
+                version: "1.1.1",
+                time: tx_la_closestTime,
+                elevation: "1",
+                srs: "EPSG:3857"
+            });
+
+          var TX_LA_Temperature = L.tileLayer.wms(ROFS_WMS_URL_2, {
+              layers: 'temp',
+              styles: 'raster/psu-inferno',                    // Required style
+              palette: 'seq-Reds',            
+              format: 'image/png',
+              transparent: true,
+              colorscalerange: '-5,35',            // Adjust color range for temperature
+              version: '1.1.1',
+              time: tx_la_closestTime,
+              elevation: '1',
+              srs: 'EPSG:3857'
+          });
+
+
+            var TX_LA_Elevation = L.tileLayer.wms(ROFS_WMS_URL_2, {
+                layers: 'zeta',
+                styles: 'raster/div-RdYlBu-inv',
+                format: 'image/png',
+                transparent: true,
+                colorscalerange: '-1,1',
+                units: 'm',
+                time: tx_la_closestTime,
+                version: '1.1.1',
+                srs: 'EPSG:3857'
+            });
+
+
+            const TX_LA_ROFS_Currents = L.tileLayer.wms(ROFS_WMS_URL_2, {
+              layers: 'u:v-group',
+              styles: 'colored_sized_arrows/x-Rainbow',
+              format: 'image/png',
+              transparent: true,
+              colorscalerange: '0,2',
+              units: 'm/s',
+              time: tx_la_closestTime,               // assuming this is defined elsewhere in your script
+              version: '1.1.1',
+              srs: 'EPSG:3857',
+              density: 16,
+              vectorsize: 3,
+              elevation: 1             // optional if needed
+            });
+
+            const TX_LA_GCOOS_Winds = L.tileLayer.wms(ROFS_WMS_URL_2, {
+              layers: 'air_u:air_v-group',
+              styles: 'colored_wind_barbs/seq-Greys',
+              format: 'image/png',
+              transparent: true,
+              colorscalerange: '40,40',
+              units: 'm/s',
+              time: tx_la_closestTime,
+              version: '1.1.1',
+              srs: 'EPSG:3857',
+              density: 16,
+              vectorsize: 3
+            });
+
+
+            const GOA_CHFS_OCEAN_Salinity = L.tileLayer.wms(
+              "https://gcoos5.geos.tamu.edu/thredds/wms/GoA_CHFS_latestday/GoA-CHFS_ocean1km.nc",
+              {
+                layers: "salt",
+                styles: "raster/psu-viridis",              // Or: "default-scalar" â€” both are supported
+                format: "image/png",
+                transparent: true,
+                colorscalerange: "5,38",       // from metadata
+                version: "1.1.1",
+                time: goa_chfs_closestTime,                 // if your app uses it (optional)
+                elevation: "1",                // if applicable
+                srs: "EPSG:3857"
+              }
+            );
+
+
+
+            const GOA_CHFS_OCEAN_Temperature = L.tileLayer.wms(
+              "https://gcoos5.geos.tamu.edu/thredds/wms/GoA_CHFS_latestday/GoA-CHFS_ocean1km.nc",
+              {
+                layers: "temp",
+                styles: "raster/psu-inferno",
+                format: "image/png",
+                transparent: true,
+                colorscalerange: "-5, 35",
+                version: "1.1.1",
+                time: goa_chfs_closestTime,
+                elevation: "1",
+                srs: "EPSG:3857"
+              }
+            );
+
+         const GOA_CHFS_OCEAN_Elevation = L.tileLayer.wms(
+            "https://gcoos5.geos.tamu.edu/thredds/wms/GoA_CHFS_latestday/GoA-CHFS_ocean1km.nc",
+            {
+              layers: "zeta",
+              styles: "raster/div-RdYlBu-inv",
+              format: "image/png",
+              transparent: true,
+              bgcolor: "0xFFFFFF", // try also "0x000000" or "0x00000000"
+              colorscalerange: "-1, 1",
+              version: "1.1.1",
+              time: goa_chfs_closestTime,
+              elevation: "1",
+              srs: "EPSG:3857",
+              BELOWMINCOLOR: "transparent",
+            }
+          );
+
+          const NGOFS2_Salinity = L.tileLayer.wms(
+              "https://eds.ioos.us/wms",
+              {
+                layers: "NGOFS2_RG/salt",
+                styles: "raster/psu-viridis",
+                format: "image/png",
+                transparent: true,
+                colorscalerange: "5,38",
+                version: "1.1.1",
+                elevation: "1",
+                srs: "EPSG:3857"
+              }
+            );
+          const NGOFS2_Temperature = L.tileLayer.wms(
+            "https://eds.ioos.us/wms",
+            {
+              layers: "NGOFS2_RG/temp",
+              styles: 'raster/psu-inferno',
+              palette: 'seq-Reds',            
+              format: 'image/png',
+              transparent: true,
+              colorscalerange: '-5,35',
+              version: '1.1.1',
+              elevation: '1',
+              srs: 'EPSG:3857'
+            }
+          );
+          const NGOFS2_Elevation = L.tileLayer.wms(
+            "https://eds.ioos.us/wms",
+            {
+              layers: "NGOFS2_RG/zeta",
+              styles: 'raster/div-RdYlBu-inv',
+              format: 'image/png',
+              transparent: true,
+              colorscalerange: '-1,1',
+              units: 'm',
+              version: '1.1.1',
+              srs: 'EPSG:3857'
+            }
+          );
+          const NGOFS2_Currents = L.tileLayer.wms(
+            "https://eds.ioos.us/wms",
+            {
+              layers: 'NGOFS2_RG/u_eastward:v_northward-group',
+              styles: 'arrows/x-Rainbow',
+              format: 'image/png',
+              transparent: true,
+              colorscalerange: '0,2',
+              units: 'm/s',
+              version: '1.1.1',
+              srs: 'EPSG:3857',
+              density: 16,
+              vectorsize: 3,
+              elevation: 1
+            });
+
+            // const RIVERS_STREAMFLOW = L.tileLayer.wms(
+            //   "https://gs.flood.lsu.edu/geoserver/rovis/wms",
+            //   {
+            //     layers: await getRiversLayerId(lsu_rivers_timestamp,"streamflow"),
+            //     styles: 'rovis:Channels-Channels',
+            //     format: 'image/png',
+            //     transparent: true,
+            //     version: '1.1.1',
+            //     srs: 'EPSG:3857',
+            //   });
+              
+            // const RIVERS_GRND_TEMP = L.tileLayer.wms(
+            //   "https://ncs.flood.lsu.edu/wms",
+            //   {
+            //     layers: await getRiversLayerId(lsu_rivers_timestamp,"temperature"),
+            //     styles: 'raster/psu-inferno',
+            //     colorscalerange: '-5,40',
+            //     format : 'image/png',
+            //     transparent : true,
+            //     version: '1.1.1',
+            //     srs: 'EPSG:3857'
+            //   }
+            // );
+
+            // const RIVERS_RAINFALL = L.tileLayer.wms(
+            //   "https://ncs.flood.lsu.edu/wms",
+            //   {
+            //     layers: await getRiversLayerId(lsu_rivers_timestamp,"rainfall"),
+            //     styles: 'raster/div-RdYlBu-inv',
+            //     colorscalerange: '0,4',
+            //     format : 'image/png',
+            //     transparent : true,
+            //     version: '1.1.1',
+            //     srs: 'EPSG:3857'
+            //   }
+            // );
+
+            // const RIVERS_SOIL_MOISTURE = L.tileLayer.wms(
+            //   "https://ncs.flood.lsu.edu/wms",
+            //   {
+            //     layers: await getRiversLayerId(lsu_rivers_timestamp,"soilmoisture"),
+            //     styles: 'raster/div-RdYlBu-inv',
+            //     colorscalerange: '0,2',
+            //     format : 'image/png',
+            //     transparent : true,
+            //     version: '1.1.1',
+            //     srs: 'EPSG:3857'
+            //   }
+            // );
+
+          var MP_MERCATOR = window.latestModelFiles?.mercator ? L.tileLayer.wms(
+              `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/mercator/${window.latestModelFiles.mercator}`,
+              {
+                layers: "uo:vo-group",
+                styles: "colored_sized_arrows/x-Rainbow",
+                colorscalerange: '0,2',
+                format : "image/png",
+                transparent: true,
+                version : '1.1.1',
+                srs: 'EPSG:3857',
+              }
+            ) : null;
+            console.log("MP_MERCATOR URL:", window.latestModelFiles?.mercator ? `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/mercator/${window.latestModelFiles.mercator}` : "NOT CREATED - no file available");
+
+            var MP_HYCOM = window.latestModelFiles?.hycom ? L.tileLayer.wms(
+              `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/hycom/${window.latestModelFiles.hycom}`,
+              {
+                layers: "water_u:water_v-group",
+                styles: "colored_sized_arrows/x-Rainbow",
+                colorscalerange: '0,2',
+                format : "image/png",
+                transparent: true,
+                version : '1.1.1',
+                srs: 'EPSG:3857',
+              }
+            ) : null;
+            console.log("MP_HYCOM URL:", window.latestModelFiles?.hycom ? `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/hycom/${window.latestModelFiles.hycom}` : "NOT CREATED - no file available");
+
+            var MP_RTOFS_U = window.latestModelFiles?.rtofs ? L.tileLayer.wms(
+              `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/rtofs/${window.latestModelFiles.rtofs}.u.nc`,
+              {
+                layers: "u",
+                styles: "raster/default",
+                colorscalerange: '-2,2',
+                format : "image/png",
+                transparent: true,
+                version : '1.1.1',
+                srs: 'EPSG:3857',
+              }
+            ) : null;
+            console.log("MP_RTOFS_U URL:", window.latestModelFiles?.rtofs ? `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/rtofs/${window.latestModelFiles.rtofs}.u.nc` : "NOT CREATED - no file available");
+
+            var MP_RTOFS_V = window.latestModelFiles?.rtofs ? L.tileLayer.wms(
+              `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/rtofs/${window.latestModelFiles.rtofs}.v.nc`,
+              {
+                layers: "v",
+                styles: "raster/default",
+                colorscalerange: '-2,2',
+                format : "image/png",
+                transparent: true,
+                version : '1.1.1',
+                srs: 'EPSG:3857',
+              }
+            ) : null;
+            console.log("MP_RTOFS_V URL:", window.latestModelFiles?.rtofs ? `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/rtofs/${window.latestModelFiles.rtofs}.v.nc` : "NOT CREATED - no file available");
+
+            if (MP_MERCATOR) {
+              MP_MERCATOR.defaultOptions = {
+                styles: "colored_sized_arrows/x-Rainbow",
+                colorscalerange: '0,2',
+                opacity: 1
+              };
+            }
+
+            if (MP_HYCOM) {
+              MP_HYCOM.defaultOptions = {
+                styles: "colored_sized_arrows/x-Rainbow",
+                colorscalerange: '0,2',
+                opacity: 1
+              };
+            }
+
+            if (MP_RTOFS_U) {
+              MP_RTOFS_U.defaultOptions = {
+                styles: "raster/default",
+                colorscalerange: '-2,2',
+                opacity: 1
+              };
+            }
+
+            if (MP_RTOFS_V) {
+              MP_RTOFS_V.defaultOptions = {
+                styles: "raster/default",
+                colorscalerange: '-2,2',
+                opacity: 1
+              };
+            }
+
+            TX_LA_Salinity.defaultOptions = {
+              styles: "raster/psu-viridis",
+              colorscalerange: "5,38",
+              opacity: 1
+            };
+
+            TX_LA_Temperature.defaultOptions = {
+              styles: "raster/psu-inferno",
+              colorscalerange: "-5,35",
+              opacity: 1
+            };
+
+
+            TX_LA_Elevation.defaultOptions = {
+              styles: "raster/div-RdYlBu-inv",
+              colorscalerange: "-1,1",
+              opacity: 1
+            };
+
+            TX_LA_ROFS_Currents.defaultOptions = {
+              styles: 'colored_sized_arrows/x-Rainbow',
+              colorscalerange: '0,2',
+              opacity: 1
+            };
+
+            TX_LA_GCOOS_Winds.defaultOptions = {
+              styles: 'colored_wind_barbs/seq-Greys',
+              colorscalerange: '40,40',
+              opacity: 1
+            };
+            
+
+            GOA_CHFS_OCEAN_Salinity.defaultOptions = {
+              styles: 'raster/psu-viridis',
+              colorscalerange: '5,38',
+              opacity: 1
+            };
+            
+
+            GOA_CHFS_OCEAN_Temperature.defaultOptions = {
+              styles: 'raster/psu-inferno',
+              colorscalerange: '-5,35',
+              opacity: 1
+            };
+
+            GOA_CHFS_OCEAN_Elevation.defaultOptions = {
+              styles: 'raster/div-RdYlBu-inv',
+              colorscalerange: '-1,1',
+              opacity: 1
+            };
+
+           NGOFS2_Salinity.defaultOptions = {
+              styles: "raster/psu-viridis",
+              colorscalerange: "5,38",
+              opacity: 1
+            };
+            NGOFS2_Temperature.defaultOptions = {
+              styles: "raster/psu-inferno",
+              colorscalerange: "-5,35",
+              opacity: 1
+            };
+            NGOFS2_Elevation.defaultOptions = {
+              styles: "raster/div-RdYlBu-inv",
+              colorscalerange: "-1,1",
+              opacity: 1
+            };
+            NGOFS2_Currents.defaultOptions = {
+              styles: 'arrows/x-Rainbow',
+              colorscalerange: '0,2',
+              opacity: 1
+            };
+
+            // RIVERS_STREAMFLOW.defaultOptions = {
+            //   styles: 'rovis:Channels-Channels',
+            //   opacity: 1
+            // };
+
+            // RIVERS_GRND_TEMP.defaultOptions = {
+            //   styles: 'raster/psu-inferno',
+            //   colorscalerange: '-5,40',
+            //   opacity: 1
+            // };
+
+            // RIVERS_RAINFALL.defaultOptions = {
+            //   styles: 'raster/div-RdYlBu-inv',
+            //   colorscalerange: '0,4',
+            //   opacity: 1
+            // };
+
+            // RIVERS_SOIL_MOISTURE.defaultOptions = {
+            //   styles: 'raster/div-RdYlBu-inv',
+            //   colorscalerange: '0,2',
+            //   opacity: 1
+            // };
+
+            // var jsVariable = '{{display}}';
+            
+            var mbAttr = 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ' +
+                          'Imagery Ã‚Â© <a href="https://www.mapbox.com/">Mapbox</a>',
+                          mbUrl = 'https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}?access_token=pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw';
+            var grayscale   = L.tileLayer(mbUrl, {id: 'mapbox/light-v9', tileSize: 512, zoomOffset: -1, attribution: mbAttr}),
+                              streets  = L.tileLayer(mbUrl, {id: 'mapbox/streets-v11', tileSize: 512, zoomOffset: -1, attribution: mbAttr});
+    
+            var darkGray = L.esri.basemapLayer("DarkGray", {
+              detectRetina: false,
+            });
+            var esriOcean = L.layerGroup([
+              L.esri.basemapLayer("Oceans"),
+              L.esri.basemapLayer("OceansLabels"),
+            ]);
+            var esriImage = L.layerGroup([
+              L.esri.basemapLayer("Imagery"),
+              L.esri.basemapLayer("ImageryLabels"),
+            ]);
+            var esriImageFirefly = L.layerGroup([
+              L.esri.basemapLayer("ImageryFirefly"),
+              L.esri.basemapLayer("ImageryLabels"),
+            ]);
+
+            // TEST LAYERS
+ 
+            // 1. Define base layers
+           var baseLayers = {
+              "DarkGray": darkGray,
+              "Ocean": esriOcean,
+              "Imagery": esriImage,
+              "Imagery(Firefly)": esriImageFirefly,
+              "Grayscale": grayscale
+            };
+            var gulfOverlays = {
+              "Salinity": TX_LA_Salinity,
+              "Temperature": TX_LA_Temperature,
+              "Water Elevation": TX_LA_Elevation,
+              "Currents": TX_LA_ROFS_Currents,
+              "Winds": TX_LA_GCOOS_Winds
+            };
+            var goaOverlays = {
+              "Salinity": GOA_CHFS_OCEAN_Salinity,
+              "Temperature": GOA_CHFS_OCEAN_Temperature,
+              "Water Elevation": GOA_CHFS_OCEAN_Elevation,
+            };
+
+            var ngofs2Overlays = {
+              "Salinity": NGOFS2_Salinity,
+              "Temperature": NGOFS2_Temperature,
+              "Water Elevation": NGOFS2_Elevation,
+              "Currents": NGOFS2_Currents,
+            };
+
+            // var riversOverlays = {
+            //   "Streamflow" : RIVERS_STREAMFLOW,
+            //   "Ground Temperature" : RIVERS_GRND_TEMP,
+            //   "Rainfall" : RIVERS_RAINFALL,
+            //   "Soil Moisture" : RIVERS_SOIL_MOISTURE,
+            // }
+
+            // Update modelProductsOverlays with initial values
+            Object.assign(modelProductsOverlays, {
+              "Mercator": MP_MERCATOR,
+              "RTOFS_U": MP_RTOFS_U,
+              "RTOFS_V": MP_RTOFS_V
+            });
+            
+            // Initialize globalOverlays before HYCOM layer
+            var globalOverlays = {
+                "HYCOM Ocean Current": null
+            };
+            
+            // Initialize HYCOM layer if file is available
+            if (window.latestModelFiles?.hycom) {
+                window.hycomLayer = L.tileLayer.wms(
+                    `https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/hycom/${window.latestModelFiles.hycom}`,
+                    {
+                        layers: 'water_u:water_v-group',
+                        styles: 'colored_sized_arrows/x-Rainbow',
+                        format: 'image/png',
+                        transparent: true,
+                        colorscalerange: '0,2',
+                        units: 'm/s',
+                        version: '1.1.1',
+                        srs: 'EPSG:3857',
+                        density: 16,
+                        vectorsize: 3
+                    }
+                );
+                // Add HYCOM to model products overlays and global overlays
+                modelProductsOverlays["HYCOM Currents"] = window.hycomLayer;
+                globalOverlays["HYCOM Ocean Current"] = window.hycomLayer;
+            }
+
+            var map = L.map('map', {
+              center: [27.0, -90.0],
+              zoom: 5,
+              zoomControl: false  // Disable default zoom control
+            });
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            // --- Set initial visible layers ---
+            var currentBaseLayer = esriImage;
+            var currentGulfOverlay = TX_LA_Salinity;
+            var currentGoaOverlay = null;
+            var currentNgofsOverlay = null;
+            // var currentRiversOverlay = null;
+            var currentModelProductOverlay = null;
+
+            map.addLayer(currentBaseLayer);
+            map.addLayer(currentGulfOverlay);
+
+            // --- 3. Build Base Layer radios ---
+            let baseHtml = '';
+            Object.keys(baseLayers).forEach(function(name, i){
+              baseHtml += `<label><input type="radio" name="base-radio" value="${name}" ${currentBaseLayer===baseLayers[name] ? 'checked' : ''}> ${name}</label>`;
+            });
+            document.getElementById('baselayer-radio-group').innerHTML = baseHtml;
+
+            // --- 4. Build Gulf Overlay radios ---
+            let gulfHtml = '';
+            Object.keys(gulfOverlays).forEach(function(name, i){
+              gulfHtml += `<label><input type="radio" name="gulf-radio" value="${name}" ${currentGulfOverlay===gulfOverlays[name] ? 'checked' : ''}> ${name}
+                <button class="config" onclick="testalert(${38+i});event.stopPropagation();return false;">...</button></label>`;
+            });
+            document.getElementById('gulf-overlay-radio-group').innerHTML = gulfHtml;
+
+            // --- 5. Build GoA Overlay radios ---
+            let goaHtml = '';
+            Object.keys(goaOverlays).forEach(function(name, i){
+              goaHtml += `<label><input type="radio" name="goa-radio" value="${name}" ${currentGoaOverlay && currentGoaOverlay===goaOverlays[name] ? 'checked' : ''}> ${name}
+                <button class="config" onclick="testalert(${50+i});event.stopPropagation();return false;">...</button></label>`;
+            });
+            document.getElementById('goa-overlay-radio-group').innerHTML = goaHtml;
+
+            // --- Build NGOFS Overlay radios ---
+            let ngofsHtml = '';
+            Object.keys(ngofs2Overlays).forEach(function(name,i){
+              ngofsHtml += `<label><input type="radio" name="ngofs-radio" value="${name}" ${currentNgofsOverlay && currentNgofsOverlay===ngofs2Overlays[name] ? 'checked' : ''}> ${name}
+                <button class="config" onclick="testalert(${60+i});event.stopPropagation();return false;">...</button></label>`;
+            })
+            document.getElementById('ngofs-overlay-radio-group').innerHTML = ngofsHtml;
+
+            // --- Build LSU RIVERS Overlay radios ---
+            // let riversHtml = '';
+            // Object.keys(riversOverlays).forEach(function(name,i){
+            //   riversHtml += `<label><input type="radio" name="rivers-radio" value="${name}" ${currentRiversOverlay && currentRiversOverlay===riversOverlays[name] ? 'checked' : ''}> ${name}
+            //     <button class="config" onclick="testalert(${70+i});event.stopPropagation();return false;">...</button></label>`;
+            // })
+            // document.getElementById('rivers-overlay-radio-group').innerHTML = riversHtml;
+
+            // --- Build ModelProducts Overlay radios ---
+            let modelProductsHtml = '';
+            Object.keys(modelProductsOverlays).forEach(function(name,i){
+              modelProductsHtml += `<label><input type="radio" name="model-products-radio" value="${name}" ${currentModelProductOverlay && currentModelProductOverlay===modelProductsOverlays[name] ? 'checked' : ''}> ${name}
+                <button class="config" onclick="testalert(${80+i});event.stopPropagation();return false;">...</button></label>`;
+            })
+            document.getElementById('model-products-overlay-radio-group').innerHTML = modelProductsHtml;
+
+            // --- 6. Logic for radio change ---
+            document.querySelectorAll('input[name="base-radio"]').forEach(radio => {
+              radio.addEventListener('change', function() {
+                if(currentBaseLayer) map.removeLayer(currentBaseLayer);
+                currentBaseLayer = baseLayers[this.value];
+                closeTimeSeriesGraph(); // â† ADD THIS LINE
+
+                map.addLayer(currentBaseLayer);
+                if(currentGoaOverlay) currentGoaOverlay.bringToFront();
+                if(currentGulfOverlay) currentGulfOverlay.bringToFront();
+                if(currentNgofsOverlay) currentNgofsOverlay.bringToFront();
+                // if(currentRiversOverlay) currentRiversOverlay.bringToFront();
+                if(currentModelProductOverlay) currentModelProductOverlay.bringToFront();
+              });
+            });
+            document.querySelectorAll('input[name="gulf-radio"]').forEach(radio => {
+              radio.addEventListener('change', function() {
+                if(currentGulfOverlay) map.removeLayer(currentGulfOverlay);
+                currentGulfOverlay = gulfOverlays[this.value];
+                map.addLayer(currentGulfOverlay);
+                closeTimeSeriesGraph(); // â† ADD THIS LINE
+
+                // Optionally clear GoA
+                if(currentGoaOverlay) {
+                  map.removeLayer(currentGoaOverlay);
+                  document.querySelectorAll('input[name="goa-radio"]').forEach(g => g.checked=false);
+                  currentGoaOverlay = null;
+                }
+                if(currentNgofsOverlay) {
+                  map.removeLayer(currentNgofsOverlay);
+                  document.querySelectorAll('input[name="ngofs-radio"]').forEach(g => g.checked=false);
+                  currentNgofsOverlay = null;
+                }
+                // if(currentRiversOverlay) {
+                //   map.removeLayer(currentRiversOverlay);
+                //   document.querySelectorAll('input[name="rivers-radio"]').forEach(g => g.checked=false);
+                //   currentRiversOverlay = null;
+                // }
+                if(currentModelProductOverlay) {
+                  map.removeLayer(currentModelProductOverlay);
+                  document.querySelectorAll('input[name="model-products-radio"]').forEach(g => g.checked=false);
+                  currentModelProductOverlay = null;
+                }
+
+                //Close layer settings of previous layer
+                var e = document.getElementById("disclaimer_container");
+                e.style.visibility = "hidden"
+              });
+            });
+            document.querySelectorAll('input[name="goa-radio"]').forEach(radio => {
+              radio.addEventListener('change', function() {
+                if(currentGoaOverlay) map.removeLayer(currentGoaOverlay);
+                currentGoaOverlay = goaOverlays[this.value];
+                map.addLayer(currentGoaOverlay);
+                closeTimeSeriesGraph(); // â† ADD THIS LINE
+
+                // Optionally clear Gulf
+                if(currentGulfOverlay) {
+                  map.removeLayer(currentGulfOverlay);
+                  document.querySelectorAll('input[name="gulf-radio"]').forEach(g => g.checked=false);
+                  currentGulfOverlay = null;
+                }
+                if(currentNgofsOverlay) {
+                  map.removeLayer(currentNgofsOverlay);
+                  document.querySelectorAll('input[name="ngofs-radio"]').forEach(g => g.checked=false);
+                  currentNgofsOverlay = null;
+                }
+                // if(currentRiversOverlay) {
+                //   map.removeLayer(currentRiversOverlay);
+                //   document.querySelectorAll('input[name="rivers-radio"]').forEach(g => g.checked=false);
+                //   currentRiversOverlay = null;
+                // }
+                if(currentModelProductOverlay) {
+                  map.removeLayer(currentModelProductOverlay);
+                  document.querySelectorAll('input[name="model-products-radio"]').forEach(g => g.checked=false);
+                  currentModelProductOverlay = null;
+                }
+
+                //Close layer settings of previous layer
+                var e = document.getElementById("disclaimer_container");
+                e.style.visibility = "hidden"
+              });
+            });
+            document.querySelectorAll('input[name="ngofs-radio"]').forEach(radio => {
+              radio.addEventListener('change', function() {
+                if(currentNgofsOverlay) map.removeLayer(currentNgofsOverlay);
+                currentNgofsOverlay = ngofs2Overlays[this.value];
+                map.addLayer(currentNgofsOverlay);
+                closeTimeSeriesGraph(); // â† ADD THIS LINE
+
+                // Optionally clear Gulf
+                if(currentGulfOverlay) {
+                  map.removeLayer(currentGulfOverlay);
+                  document.querySelectorAll('input[name="gulf-radio"]').forEach(g => g.checked=false);
+                  currentGulfOverlay = null;
+                }
+                if(currentGoaOverlay) {
+                  map.removeLayer(currentGoaOverlay);
+                  document.querySelectorAll('input[name="goa-radio"]').forEach(g => g.checked=false);
+                  currentGoaOverlay = null;
+                }
+                // if(currentRiversOverlay) {
+                //   map.removeLayer(currentRiversOverlay);
+                //   document.querySelectorAll('input[name="rivers-radio"]').forEach(g => g.checked=false);
+                //   currentRiversOverlay = null;
+                // }
+                if(currentModelProductOverlay) {
+                  map.removeLayer(currentModelProductOverlay);
+                  document.querySelectorAll('input[name="model-products-radio"]').forEach(g => g.checked=false);
+                  currentModelProductOverlay = null;
+                }
+
+                //Close layer settings of previous layer
+                var e = document.getElementById("disclaimer_container");
+                e.style.visibility = "hidden"
+              });
+            });
+            // document.querySelectorAll('input[name="rivers-radio"]').forEach(radio => {
+            //   radio.addEventListener('change', function() {
+            //     if(currentRiversOverlay) map.removeLayer(currentRiversOverlay);
+            //     currentRiversOverlay = riversOverlays[this.value];
+            //     map.addLayer(currentRiversOverlay);
+            //     closeTimeSeriesGraph(); // â† ADD THIS LINE
+
+            //     // Optionally clear Gulf
+            //     if(currentGulfOverlay) {
+            //       map.removeLayer(currentGulfOverlay);
+            //       document.querySelectorAll('input[name="gulf-radio"]').forEach(g => g.checked=false);
+            //       currentGulfOverlay = null;
+            //     }
+            //     if(currentGoaOverlay) {
+            //       map.removeLayer(currentGoaOverlay);
+            //       document.querySelectorAll('input[name="goa-radio"]').forEach(g => g.checked=false);
+            //       currentGoaOverlay = null;
+            //     }
+            //     if(currentNgofsOverlay) {
+            //       map.removeLayer(currentNgofsOverlay);
+            //       document.querySelectorAll('input[name="ngofs-radio"]').forEach(g => g.checked=false);
+            //       currentNgofsOverlay = null;
+            //     }
+            //     if(currentModelProductOverlay) {
+            //       map.removeLayer(currentModelProductOverlay);
+            //       document.querySelectorAll('input[name="model-products-radio"]').forEach(g => g.checked=false);
+            //       currentModelProductOverlay = null;
+            //     }
+
+            //     // Hide all legend elements
+            //     document.querySelectorAll('.legend-item').forEach(e => {
+            //       e.style.visibility = "hidden"
+            //     });
+            //   });
+            // });
+            document.querySelectorAll('input[name="model-products-radio"]').forEach(radio => {
+              radio.addEventListener('change', function() {
+                if(currentModelProductOverlay) map.removeLayer(currentModelProductOverlay);
+                currentModelProductOverlay = modelProductsOverlays[this.value];
+                map.addLayer(currentModelProductOverlay);
+                closeTimeSeriesGraph(); // â† ADD THIS LINE
+
+                // Optionally clear Gulf
+                if(currentGulfOverlay) {
+                  map.removeLayer(currentGulfOverlay);
+                  document.querySelectorAll('input[name="gulf-radio"]').forEach(g => g.checked=false);
+                  currentGulfOverlay = null;
+                }
+                if(currentGoaOverlay) {
+                  map.removeLayer(currentGoaOverlay);
+                  document.querySelectorAll('input[name="goa-radio"]').forEach(g => g.checked=false);
+                  currentGoaOverlay = null;
+                }
+                if(currentNgofsOverlay) {
+                  map.removeLayer(currentNgofsOverlay);
+                  document.querySelectorAll('input[name="ngofs-radio"]').forEach(g => g.checked=false);
+                  currentNgofsOverlay = null;
+                }
+                // if(currentRiversOverlay) {
+                //   map.removeLayer(currentRiversOverlay);
+                //   document.querySelectorAll('input[name="rivers-radio"]').forEach(g => g.checked=false);
+                //   currentRiversOverlay = null;
+                // }
+
+                //Close layer settings of previous layer
+                var e = document.getElementById("disclaimer_container");
+                e.style.visibility = "hidden"
+              });
+            });
+
+            
+         // globalOverlays is now defined earlier in the code
+
+        d3.json("https://geo.gcoos.org/data/hycom/hycom_surface_current.json").then(function (data) {
+            hycomLayer = L.velocityLayer({
+                displayValues: true,
+                displayOptions: {
+                    velocityType: "water",
+                    displayPosition: "bottomleft",
+                    displayEmptyString: "No water data"
+                },
+                data: data,
+                maxVelocity: 2.5,
+                velocityScale: 0.1
+            });
+            globalOverlays["HYCOM Ocean Current"] = hycomLayer;
+
+            // Build checkbox (not radio)
+            let globalHtml = `
+              <label>
+                <input type="checkbox" name="global-checkbox" value="HYCOM Ocean Current" id="hycom-checkbox">
+                HYCOM Ocean Current
+                <button class="config" onclick="testalert(1);event.stopPropagation();return false;">...</button>
+              </label>
+            `;
+            document.getElementById('global-overlay-radio-group').innerHTML = globalHtml;
+            const hycomCheckbox = document.getElementById('hycom-checkbox');
+            hycomCheckbox.checked = true;
+            map.addLayer(hycomLayer);
+            // Checkbox toggle logic
+            hycomCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    map.addLayer(hycomLayer);
+                } else {
+                    map.removeLayer(hycomLayer);
+                }
+            });
+        });
+
+        window.testalert = function(id) {
+            console.log("testalert called with ID:", id);
+            var e = document.getElementById("disclaimer_container");
+            e.style.visibility = (e.style.visibility !== "hidden") ? "hidden" : "visible";
+
+            // Track active layer object for correct settings and restore
+            let activeLayer = null;
+            let activeLayerParams = {};
+            let activeLayerType = '';
+            let modelGroup = '';
+
+            // Flag to determine model's point of contact etc.
+            const TXLA_IDS = ["38", "39", "40", "41", "42"];
+            const GOA_IDS = ["50", "51", "52"];
+            const NGOFS2_IDS = ["60","61","62","63"];
+            // const RIVERS_IDS = ["70","71","72","73"];
+
+            // Identify active layer and model type
+            if (id == "38" && typeof TX_LA_Salinity !== 'undefined') {
+                activeLayer = TX_LA_Salinity;
+                activeLayerParams = TX_LA_Salinity.wmsParams;
+                activeLayerParams.sliderRange =TX_LA_Salinity.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'txla_salinity';
+                modelGroup = 'TXLA';
+            }
+            if (id == "39" && typeof TX_LA_Temperature !== 'undefined') {
+                activeLayer = TX_LA_Temperature;
+                activeLayerParams = TX_LA_Temperature.wmsParams;
+                activeLayerParams.sliderRange = TX_LA_Temperature.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'txla_temperature';
+                modelGroup = 'TXLA';
+            }
+            if (id == "40" && typeof TX_LA_Elevation !== 'undefined') {
+                activeLayer = TX_LA_Elevation;
+                activeLayerParams = TX_LA_Elevation.wmsParams;
+                activeLayerParams.sliderRange = TX_LA_Elevation.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'txla_elevation';
+                modelGroup = 'TXLA';
+            }
+            if (id == "41" && typeof TX_LA_ROFS_Currents !== 'undefined') {
+                activeLayer = TX_LA_ROFS_Currents;
+                activeLayerParams = TX_LA_ROFS_Currents.wmsParams;
+                activeLayerParams.sliderRange = TX_LA_ROFS_Currents.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'currents';
+                modelGroup = 'TXLA';
+            }
+            if (id == "42" && typeof TX_LA_GCOOS_Winds !== 'undefined') {
+                activeLayer = TX_LA_GCOOS_Winds;
+                activeLayerParams = TX_LA_GCOOS_Winds.wmsParams;
+                activeLayerParams.sliderRange = TX_LA_GCOOS_Winds.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'winds';
+                modelGroup = 'TXLA';
+            }
+            if (id == "50" && typeof GOA_CHFS_OCEAN_Salinity !== 'undefined') {
+                activeLayer = GOA_CHFS_OCEAN_Salinity;
+                activeLayerParams = GOA_CHFS_OCEAN_Salinity.wmsParams;
+                activeLayerParams.sliderRange = GOA_CHFS_OCEAN_Salinity.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'goa_salinity';
+                modelGroup = 'GOA';
+            }
+            if (id == "51" && typeof GOA_CHFS_OCEAN_Temperature !== 'undefined') {
+                activeLayer = GOA_CHFS_OCEAN_Temperature;
+                activeLayerParams = GOA_CHFS_OCEAN_Temperature.wmsParams;
+                activeLayerParams.sliderRange = [-5,35]
+                activeLayerType = 'goa_temperature';
+                modelGroup = 'GOA';
+            }
+            if (id == "52" && typeof GOA_CHFS_OCEAN_Elevation !== 'undefined') {
+                activeLayer = GOA_CHFS_OCEAN_Elevation;
+                activeLayerParams = GOA_CHFS_OCEAN_Elevation.wmsParams;
+                activeLayerParams.sliderRange = GOA_CHFS_OCEAN_Elevation.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'goa_elevation';
+                modelGroup = 'GOA';
+            }
+            // NGOFS
+            if (id == "60" && typeof NGOFS2_Salinity !== 'undefined') {
+                activeLayer = NGOFS2_Salinity;
+                activeLayerParams = NGOFS2_Salinity.wmsParams;
+                activeLayerParams.sliderRange = NGOFS2_Salinity.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'ngofs_salinity';
+                modelGroup = 'NGOFS';
+            }
+            if (id == "61" && typeof NGOFS2_Temperature !== 'undefined') {
+                activeLayer = NGOFS2_Temperature;
+                activeLayerParams = NGOFS2_Temperature.wmsParams;
+                activeLayerParams.sliderRange = NGOFS2_Temperature.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'ngofs_temperature';
+                modelGroup = 'NGOFS';
+            }
+            if (id == "62" && typeof NGOFS2_Elevation !== 'undefined') {
+                activeLayer = NGOFS2_Elevation;
+                activeLayerParams = NGOFS2_Elevation.wmsParams;
+                activeLayerParams.sliderRange = NGOFS2_Elevation.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'ngofs_elevation';
+                modelGroup = 'NGOFS';
+            }
+            if (id == "63" && typeof NGOFS2_Currents !== 'undefined') {
+                activeLayer = NGOFS2_Currents;
+                activeLayerParams = NGOFS2_Currents.wmsParams;
+                activeLayerParams.sliderRange = NGOFS2_Currents.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'ngofs_currents';
+                modelGroup = 'NGOFS';
+            }
+            //RIVERS
+            //  if (id == "70" && typeof RIVERS_STREAMFLOW !== 'undefined') {
+            //     activeLayer = RIVERS_STREAMFLOW;
+            //     activeLayerParams = RIVERS_STREAMFLOW.wmsParams;
+            //     //activeLayerParams.sliderRange = RIVERS_STREAMFLOW.defaultOptions.colorscalerange.split(',').map(Number);
+            //     activeLayerType = 'rivers_streamflow';
+            //     modelGroup = 'RIVERS';
+            // }
+            // if (id == "71" && typeof RIVERS_GRND_TEMP !== 'undefined') {
+            //     activeLayer = RIVERS_GRND_TEMP;
+            //     activeLayerParams = RIVERS_GRND_TEMP.wmsParams;
+            //     activeLayerParams.sliderRange = RIVERS_GRND_TEMP.defaultOptions.colorscalerange.split(',').map(Number);
+            //     activeLayerType = 'rivers_ground_temperature';
+            //     modelGroup = 'RIVERS';
+            // }
+            // if (id == "72" && typeof RIVERS_RAINFALL !== 'undefined') {
+            //     activeLayer = RIVERS_RAINFALL;
+            //     activeLayerParams = RIVERS_RAINFALL.wmsParams;
+            //     activeLayerParams.sliderRange = RIVERS_RAINFALL.defaultOptions.colorscalerange.split(',').map(Number);
+            //     activeLayerType = 'rivers_rainfall';
+            //     modelGroup = 'RIVERS';
+            // }
+            // if (id == "73" && typeof RIVERS_SOIL_MOISTURE !== 'undefined') {
+            //     activeLayer = RIVERS_SOIL_MOISTURE;
+            //     activeLayerParams = RIVERS_SOIL_MOISTURE.wmsParams;
+            //     activeLayerParams.sliderRange = RIVERS_SOIL_MOISTURE.defaultOptions.colorscalerange.split(',').map(Number);
+            //     activeLayerType = 'rivers_soil_moisture';
+            //     modelGroup = 'RIVERS';
+            // }
+            //MODEL PRODUCTS
+            if (id == "80" && typeof MP_MERCATOR !== 'undefined') {
+                activeLayer = MP_MERCATOR;
+                activeLayerParams = MP_MERCATOR.wmsParams;
+                activeLayerParams.sliderRange = MP_MERCATOR.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'mp_mercator';
+                modelGroup = 'MODEL_PRODUCTS';
+            }
+            if (id == "81" && typeof MP_HYCOM !== 'undefined') {
+                activeLayer = MP_HYCOM;
+                activeLayerParams = MP_HYCOM.wmsParams;
+                activeLayerParams.sliderRange = MP_HYCOM.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'mp_hycom';
+                modelGroup = 'MODEL_PRODUCTS';
+            }
+            if (id == "82" && typeof MP_RTOFS_U !== 'undefined') {
+                activeLayer = MP_RTOFS_U;
+                activeLayerParams = MP_RTOFS_U.wmsParams;
+                activeLayerParams.sliderRange = MP_RTOFS_U.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'mp_rtofs_u';
+                modelGroup = 'MODEL_PRODUCTS';
+            }
+            if (id == "83" && typeof MP_RTOFS_V !== 'undefined') {
+                activeLayer = MP_RTOFS_V;
+                activeLayerParams = MP_RTOFS_V.wmsParams;
+                activeLayerParams.sliderRange = MP_RTOFS_V.defaultOptions.colorscalerange.split(',').map(Number);
+                activeLayerType = 'mp_rtofs_v';
+                modelGroup = 'MODEL_PRODUCTS';
+            }
+            // Default/fallback for metadata
+            let descriptionText = '';
+            let email = '';
+            let author = '';
+            let dataType = '';
+            let dataLink = '';
+
+            // Set dialog fields based on identified model group
+            if (modelGroup === 'TXLA') {
+                descriptionText = 'The Texas-Louisiana regional ocean forecast system (TXLA ROFS) has been developed by a research group at Texas A&M University. The aim is to provide near-real time ocean forecast data to various stakeholders for different purposes, but primarily for oil spill responses. The forecast and nowcast are based on Regional Ocean Modeling System (ROMS) and run daily on Texas A&M high performance computing clusters (HPCs). TXLA ROFS is forced by NOAA\'s GFS and Global HYCOM provides open boundary conditions. It includes streamflow of 9 rivers across Texas and Louisiana including the Mississippi and Atchafalaya rivers to accurately represent the plume from the rivers. Tides are not included. TXLA ROFS generates 1-day nowcast and 4-day forecast outputs at 1-hour intervals. The primary output variables include ssh, u, v, temperature, and salinity. The product is funded by the Texas General Land Office and the IOOS Coastal and Ocean Modeling Testbed (COMT).';
+                author = ": GCOOS";
+                email = ": data@gcoos.org";
+                dataType = ": Numerical Model Output";
+                dataLink = "https://gcoos5.geos.tamu.edu/thredds/catalog/ROFS_latest/catalog.html?dataset=ROFS_latest/txla2_his_f_latest.nc";
+            } else if (modelGroup === 'GOA') {
+                descriptionText = 'GOA-CHFS Real-time Model (Alaska demonstration)';
+                author = ": GCOOS";
+                email = ": data@gcoos.org";
+                dataType = ": Numerical Model Output (ocean 1 km)";
+                dataLink = "https://gcoos5.geos.tamu.edu/thredds/catalog/GoA_CHFS_latestday/catalog.html?dataset=GoA_CHFS_latestday/GoA-CHFS_ocean1km.nc";
+            } 
+
+            else if (modelGroup === 'NGOFS') {
+                descriptionText = 'A Northern Gulf of America Operational Forecast System (NGOFS) has been developed to serve the maritime user community. NGOFS was developed in a joint project of the NOAA/National Ocean Service (NOS)/Office of Coast Survey, the NOAA/NOS/Center for Operational Oceanographic Products and Services (CO-OPS), the NOAA/National Weather Service (NWS)/National Centers for Environmental Prediction (NCEP) Central Operations (NCO) and the University of Massachusetts, Dartmouth using the Finite Volume Coastal Ocean Model (FVCOM). NGOFS generates water level, current, temperature and salinity nowcast and forecast guidance four times per day. NGOFS is based on a three-dimensional, high resolution model, and will assist U.S. port authorities and mariners in efficiently navigating the northern Gulf of America without compromising safety.';
+                author = ":";
+                email = ": ";
+                dataType = ": ";
+                dataLink = "https://eds.ioos.us/thredds/catalog/catalogRefs/ioos-ofs-ngofs2.html";
+            }
+            else if (modelGroup === 'MODEL_PRODUCTS') {
+                descriptionText = 'NAS UGOS3 Model Products provide comprehensive oceanographic and atmospheric data products from various numerical models. These products include sea surface temperature, currents, salinity, and other marine parameters essential for research, operational forecasting, and maritime applications. The data is processed and made available through advanced modeling systems to support scientific research and operational decision-making in marine environments.';
+                author = ": NAS";
+                email = ": contact@nas.edu";
+                dataType = ": Numerical Model Products";
+                dataLink = "https://gulfhub.tamucc.edu/thredds/catalog/catalog.html";
+            }
+            // else if(modelGroup === 'RIVERS'){
+            //     descriptionText = 'Rivers - Gulf of America Coastal Hazards Forecast System';
+            //     if(id === 70){
+            //         descriptionText = "<p>Rivers - Gulf of America Coastal Hazards Forecast System</p> <img src='https://gs.flood.lsu.edu/geoserver/ows?service=WMS&version=1.3.0&request=GetLegendGraphic&format=image%2Fpng&width=20&height=20&layer=rovis%3AChannels-0e3d94e6e8e2e909eaa00d765a72eb5b-Channels'/>";
+            //     }
+            //     dataType = ": Rivers";
+            //     dataLink = "https://ncs.flood.lsu.edu/";
+            // }
+            else {
+                // fallback/defaults
+                descriptionText = 'Real-time 1/12Ã‚Â° Global HYCOM+CICE Nowcast/Forecast System';
+                author = "";
+                email = "";
+                dataType = "";
+                dataLink = "https://www7320.nrlssc.navy.mil/GLBhycomcice1-12/skill.html";
+            }
+
+            // Update dialog UI safely
+            const d = (v) => document.querySelector(v);
+            if (d("#description"))      d("#description").innerHTML = descriptionText;
+            if (d("#authorHeader"))    { d("#authorHeader").style.fontWeight = "bold"; d("#authorHeader").innerHTML = author ? "Point of contact" : ""; }
+            if (d("#author"))           d("#author").innerHTML = author;
+            if (d("#emailHeader"))     { d("#emailHeader").style.fontWeight = "bold"; d("#emailHeader").innerHTML = email ? "Email" : ""; }
+            if (d("#email"))            d("#email").innerHTML = email;
+            if (d("#data_typeHeader")) { d("#data_typeHeader").style.fontWeight = "bold"; d("#data_typeHeader").innerHTML = dataType ? "Data type" : ""; }
+            if (d("#data_type"))        d("#data_type").innerHTML = dataType;
+            if (d("#data_url"))         d("#data_url").href = dataLink;
+            
+            if(id===1 || id === 70){
+              $('#style-control').hide();
+              return
+            }
+            $('#style-control').show();
+
+            // Palette handling
+            const availablePalettes = [
+                "x-Rainbow", "x-Ncview", "x-Sst", "x-Occam", "x-Occam-inv", "seq-Reds", "seq-Greys", "seq-Greys-inv",
+                "seq-Heat", "seq-BlueHeat", "seq-BuYl", "div-PRGn-inv", "div-RdYlGn", "div-RdBu-inv", "div-BrBG",
+                "viridis", "trafficlight", "GHRSST_L4_MUR_Sea_Surface_Temperature", "default"
+            ];
+
+            const layerStyle = activeLayerParams.styles || 'raster/default';
+            const cleanStyle = layerStyle.replace(/^(raster|colored_sized_arrows|colored_wind_barbs|arrows)\//, '');
+            const basePath =
+                (activeLayerType === 'currents') ? "/static/images/legend/TXLA/currents/default-vector/"
+                : (activeLayerType === 'winds') ? "/static/images/legend/TXLA/winds/default-vector/"
+                : "/static/images/legend/GOA/salt/default-scalar/";
+            const imagePath = basePath + cleanStyle + ".png";
+            const paletteImg = document.getElementById("palette-img");
+            const paletteLabel = document.getElementById("palette-label");
+            if (paletteImg) { paletteImg.src = imagePath; paletteImg.alt = cleanStyle; paletteImg.title = cleanStyle; paletteImg.setAttribute("data-value", cleanStyle);}
+            if (paletteLabel) { paletteLabel.innerText = cleanStyle; }
+
+
+            // Update dropdown palette images
+            function updateDropdownPaletteImages() {
+                let folder = '';
+                if (activeLayerType === 'currents') folder = 'arrows';
+                else if (activeLayerType === 'winds') folder = 'barbs';
+                $('dl#sample dd ul li a').each(function () {
+                    const palette = $(this).find('span.value').text();
+                    const newSrc = folder
+                      ? `/static/images/legend/TXLA/currents/default-vector/${palette}.png`
+                      : `/static/images/legend/TXLA/winds/default-vector/${palette}.png`;
+                    $(this).find('img.flag').attr('src', newSrc);
+                });
+            }
+
+            if (activeLayerType === 'winds') {
+              $("#colorscale-row").hide(); // hide the HTML row
+            } else {
+              $("#colorscale-row").show();
+            }
+
+          if (activeLayerType !== 'winds') {
+
+            // --- Slider for color scale range ---
+            let minMax = (activeLayerParams.colorscalerange || "5,38").split(',').map(Number);
+            let sliderRange = (activeLayerParams.sliderRange || minMax);
+            const $slider = $("#slider-range");
+            if ($slider.hasClass("ui-slider")) {
+                $slider.slider("option", "min", sliderRange[0]);
+                $slider.slider("option", "max", sliderRange[1]);
+                $slider.slider("option", "values", minMax);
+                $slider.slider("option","stop", function(event, ui){
+                  if (activeLayer && activeLayer.wmsParams) {
+                            activeLayer.wmsParams.colorscalerange = ui.values[0] + ',' + ui.values[1];
+                            if (activeLayer.setParams) activeLayer.setParams(activeLayer.wmsParams);
+                        }
+                })
+                $("#amount").val(`${minMax[0]} - ${minMax[1]}`);
+            } else {
+                $slider.slider({
+                    range: true,
+                    min: sliderRange[0],
+                    max: sliderRange[1],
+                    values: minMax,
+                    slide: function (event, ui) {
+                        $("#amount").val(ui.values[0] + " - " + ui.values[1]);
+                    },
+                    stop: function (event, ui) {
+                        if (activeLayer && activeLayer.wmsParams) {
+                            activeLayer.wmsParams.colorscalerange = ui.values[0] + ',' + ui.values[1];
+                            if (activeLayer.setParams) activeLayer.setParams(activeLayer.wmsParams);
+                        }
+                    }
+                });
+                $("#amount").val(`${minMax[0]} - ${minMax[1]}`);
+            }
+          }
+            // --- Opacity slider ---
+            $("#slider").slider({
+                range: "min",
+                orientation: "horizontal",
+                value: Math.round(100 * (activeLayerParams.opacity ?? 1)),
+                slide: function (event, ui) {
+                    $("#amount_opacity").val(ui.value);
+                },
+                stop: function (event, ui) {
+                    if (activeLayer && activeLayer.setOpacity) {
+                        activeLayer.setOpacity(ui.value / 100);
+                    }
+                }
+            });
+            $("#amount_opacity").val($("#slider").slider("value"));
+
+            // --- Color Palette Dropdown ---
+            $(".dropdown dt a").off("click").on("click", function () {
+                updateDropdownPaletteImages();
+                $(".dropdown dd ul").toggle();
+            });
+            $(".dropdown dd ul li a").off("click").on("click", function (e) {
+                e.preventDefault();
+                $('.flag1').hide();
+                const selectedPalette = $(this).find("span.value").text();
+                const previewPath = (activeLayerType === 'currents')
+                    ? `/static/images/legend/TXLA/currents/default-vector/${selectedPalette}.png`
+                    : (activeLayerType === 'winds')
+                        ? `/static/images/legend/TXLA/winds/default-vector/${selectedPalette}.png`
+                        : `/static/images/legend/GOA/salt/default-scalar/${selectedPalette}.png`;
+                $(".flag1")
+                    .attr("src", previewPath)
+                    .attr("alt", selectedPalette)
+                    .attr("data-value", selectedPalette)
+                    .show();
+                $(".dropdown dt a span").text(selectedPalette);
+                $(".dropdown dd ul").hide();
+                // Update style for ONLY the active layer
+                if (activeLayer && activeLayer.wmsParams) {
+                    const stylePrefix = (activeLayerType === 'currents' || activeLayerType === 'mp_mercator' || activeLayerType === 'mp_hycom') ? "colored_sized_arrows"
+                        : (activeLayerType === 'winds') ? "colored_wind_barbs" :(activeLayerType === 'ngofs_currents') ? "arrows" : "raster";
+                    activeLayer.wmsParams.styles = `${stylePrefix}/${selectedPalette}`;
+                    if (activeLayer.setParams) activeLayer.setParams(activeLayer.wmsParams);
+                }
+            });
+
+            // --- Restore defaults handler: only resets current layer ---
+            $("#restore_link").off("click").on("click", function () {
+                if (!activeLayer) return;
+                const d = activeLayer.defaultOptions || {};
+                if (d.styles) {
+                    activeLayer.wmsParams.styles = d.styles;
+                    if (activeLayer.setParams) activeLayer.setParams(activeLayer.wmsParams);
+                }
+                if (d.colorscalerange) {
+                    activeLayer.wmsParams.colorscalerange = d.colorscalerange;
+                    if (activeLayer.setParams) activeLayer.setParams(activeLayer.wmsParams);
+                    let [min, max] = d.colorscalerange.split(',').map(Number);
+                    $("#slider-range").slider("values", [min, max]);
+                    $("#amount").val(`${min} - ${max}`);
+                }
+                if (typeof d.opacity !== 'undefined') {
+                    activeLayer.setOpacity(d.opacity);
+                    $("#slider").slider("value", Math.round((d.opacity ?? 1) * 100));
+                    $("#amount_opacity").val(Math.round((d.opacity ?? 1) * 100));
+                }
+                // Update dropdown preview
+                if (d.styles) {
+                    const styleName = d.styles.split('/')[1];
+                    $(".dropdown dt a span").text(styleName);
+                    let layerCategory = "raster";
+                    if (d.styles.startsWith("arrows/")) layerCategory = "arrows";
+                    else if (d.styles.startsWith("barbs/")) layerCategory = "barbs";
+                    const staticPath = `/static/images/legend/GOA/salt/default-scalar/${styleName}.png`;
+                    $(".flag1")
+                        .attr("src", staticPath)
+                        .attr("alt", styleName)
+                        .show()
+                        .on("error", function () { $(this).hide(); });
+                }
+            });
+        };
+        
+
+        function closeTimeSeriesGraph() {
+          document.getElementById('graph-container').style.display = 'none';
+          // Optionally, also hide graph-loading, reset canvases, destroy chartInstance if desired:
+          document.getElementById('depth-container').style.display = 'none';
+          document.getElementById('graph-loading').style.display = 'none';
+          if (window.chartInstance) {
+            window.chartInstance.destroy();
+            window.chartInstance = null;
+          }
+          if (window.depthChartInstance) {
+            window.depthChartInstance.destroy();
+            window.depthChartInstance = null;
+          }
+
+          if (clickMarker) {
+            map.removeLayer(clickMarker);
+            clickMarker = null;
+          }
+          if (clickCircle) {
+            map.removeLayer(clickCircle);
+            clickCircle = null;
+          }
+        }
+
+
+
+                // --- Global variables for click marker, circle, bounding box, and chart instances ---
+        // --- Global variables for click marker, circle, bounding box, and chart instances ---
+        
+        // Function to generate HYCOM forecast file names in 3-hour intervals
+        function generateHycomForecastFiles(baseDate) {
+            const files = [];
+            const startDate = new Date(baseDate);
+            
+            // Format dates as YYYY-MM-DD-HH
+            const formatDate = (date) => {
+                const pad = n => n.toString().padStart(2, '0');
+                return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}-${pad(date.getUTCHours())}`;
+            };
+            
+            // Get the start date string (base date)
+            const startStr = formatDate(startDate);
+            
+            // Add files for 3-hour intervals up to 3 days (72 hours) in the future
+            for (let hours = 0; hours <= 72; hours += 3) {
+                const forecastDate = new Date(startDate);
+                forecastDate.setUTCHours(forecastDate.getUTCHours() + hours);
+                
+                const endStr = formatDate(forecastDate);
+                files.push(`${startStr}.${endStr}.nc`);
+            }
+            
+            return files;
+        }
+        let clickMarker = null;
+        let clickCircle = null;
+        let lastClickBBox = null;
+
+        window.chartInstance = null;
+        window.depthChartInstance = null;
+
+        // // Make sure to attach the click handler only once (remove old if any)
+        // if (typeof handleMapClick === "function") {
+        //   map.off('click', handleMapClick);
+        // }
+
+        // Utility: Robust fetch with JSON parsing and error handling for WMS proxy
+        function robustJsonFetch(url) {
+          return fetch(url).then(async response => {
+            const text = await response.text();
+            try {
+              const json = JSON.parse(text);
+              return json;
+            } catch (e) {
+              console.error("WMS Proxy returned non-JSON response:", text.slice(0, 300));
+              throw new Error("Failed to parse JSON from WMS Proxy");
+            }
+          });
+        }
+
+        // Function to get active layer types dynamically based on current visible overlays
+        function getActiveLayerTypes() {
+          const types = [];
+
+          if (map.hasLayer(TX_LA_ROFS_Currents)) types.push('currents');
+          if (map.hasLayer(TX_LA_GCOOS_Winds)) types.push('winds');
+
+          if (map.hasLayer(TX_LA_Temperature)) types.push('txla_temperature');
+          if (map.hasLayer(TX_LA_Salinity)) types.push('txla_salinity');
+          if (map.hasLayer(TX_LA_Elevation)) types.push('txla_elevation');
+
+          if (map.hasLayer(GOA_CHFS_OCEAN_Salinity)) types.push('goa_salinity');
+          if (map.hasLayer(GOA_CHFS_OCEAN_Temperature)) types.push('goa_temperature');
+          if (map.hasLayer(GOA_CHFS_OCEAN_Elevation)) types.push('goa_elevation');
+
+          if (map.hasLayer(NGOFS2_Salinity)) types.push('ngofs_salinity');
+          if (map.hasLayer(NGOFS2_Temperature)) types.push('ngofs_temperature');
+          if (map.hasLayer(NGOFS2_Elevation)) types.push('ngofs_elevation');
+          if (map.hasLayer(NGOFS2_Currents)) types.push('ngofs_currents');
+
+          // if(map.hasLayer(RIVERS_STREAMFLOW)) types.push('rivers_streamflow');
+          // if(map.hasLayer(RIVERS_GRND_TEMP)) types.push('rivers_ground_temperature');
+          // if(map.hasLayer(RIVERS_RAINFALL)) types.push('rivers_rainfall');
+          // if(map.hasLayer(RIVERS_SOIL_MOISTURE)) types.push('rivers_soil_moisture');
+
+          // Check for HYCOM layer
+          if (window.hycomLayer && map.hasLayer(window.hycomLayer)) {
+            types.push('hycom_currents');
+          }
+
+          return types;
+        }
+
+        function handleMapClick(e) {
+          if (window.myLegendControl && map.hasControl(window.myLegendControl)) {
+            map.removeControl(window.myLegendControl);
+            window.myLegendControl = null;
+          }
+
+          // Get containers
+          var graphContainer = document.getElementById('graph-container');
+          var depthContainer = document.getElementById('depth-container');
+          var legendContainer = document.getElementById('custom-layer-control');
+
+          // Skip map clicks that happen inside the legend, graph, or depth containers
+          if (
+            (graphContainer && graphContainer.contains(e.originalEvent.target)) ||
+            (depthContainer && depthContainer.contains(e.originalEvent.target)) ||
+            (legendContainer && legendContainer.contains(e.originalEvent.target))
+          ) {
+            return;
+          }
+          if (depthContainer) depthContainer.style.display = 'none';
+
+
+          const lat = e.latlng.lat;
+          const lon = e.latlng.lng;
+
+          // Remove old marker and circle
+          if (clickMarker) {
+            map.removeLayer(clickMarker);
+            clickMarker = null;
+          }
+          if (clickCircle) {
+            map.removeLayer(clickCircle);
+            clickCircle = null;
+          }
+
+          // Add new marker and circle
+          clickMarker = L.circleMarker([lat, lon], {
+            radius: 4,
+            color: '#000000',
+            fillColor: '#32CD32',
+            fillOpacity: 1,
+            weight: 1
+          }).addTo(map);
+
+          clickCircle = L.circle([lat, lon], {
+            radius: 500,
+            color: '#000000',
+            fillColor: '#90EE90',
+            fillOpacity: 0.3,
+            weight: 1
+          }).addTo(map);
+
+          // Calculate bounding box
+          const delta = 0.1;
+          const bbox = `${lon - delta},${lat - delta},${lon + delta},${lat + delta}`;
+          lastClickBBox = bbox;
+
+
+
+          // Time range: now -3days to now +5days
+          const now = new Date();
+          const before = new Date(now);
+          before.setDate(before.getDate() - 3);
+          const after = new Date(now);
+          after.setDate(after.getDate() + 5);
+          const toISOString = d => d.toISOString().split('.')[0] + 'Z';
+          const timeRange = `${toISOString(before)}/${toISOString(after)}`;
+
+          // Parse strings as Date objects if needed - with validation
+          const tx_la_min_date = tx_la_min ? new Date(tx_la_min) : null;
+          const tx_la_max_date = tx_la_max ? new Date(tx_la_max) : null;
+          const goa_chfs_min_date = goa_chfs_min ? new Date(goa_chfs_min) : null;
+          const goa_chfs_max_date = goa_chfs_max ? new Date(goa_chfs_max) : null;
+
+          console.log("Date validation:");
+          console.log("tx_la_min:", tx_la_min, "-> Date:", tx_la_min_date, "Valid:", tx_la_min_date && !isNaN(tx_la_min_date));
+          console.log("tx_la_max:", tx_la_max, "-> Date:", tx_la_max_date, "Valid:", tx_la_max_date && !isNaN(tx_la_max_date));
+          console.log("goa_chfs_min:", goa_chfs_min, "-> Date:", goa_chfs_min_date, "Valid:", goa_chfs_min_date && !isNaN(goa_chfs_min_date));
+          console.log("goa_chfs_max:", goa_chfs_max, "-> Date:", goa_chfs_max_date, "Valid:", goa_chfs_max_date && !isNaN(goa_chfs_max_date));
+
+          // Make time range strings only for valid dates
+          const tx_la_timeRange = (tx_la_min_date && !isNaN(tx_la_min_date) && tx_la_max_date && !isNaN(tx_la_max_date)) 
+            ? `${toISOString(tx_la_min_date)}/${toISOString(tx_la_max_date)}` 
+            : timeRange; // fallback to default time range
+          const goa_chfs_timeRange = (goa_chfs_min_date && !isNaN(goa_chfs_min_date) && goa_chfs_max_date && !isNaN(goa_chfs_max_date)) 
+            ? `${toISOString(goa_chfs_min_date)}/${toISOString(goa_chfs_max_date)}` 
+            : timeRange; // fallback to default time range
+
+          const elevation = "1";
+
+          // Show containers and loading
+          document.getElementById('graph-container').style.display = 'block';
+          document.getElementById('graph-loading').style.display = 'flex';
+
+          // Destroy existing time series chart if any
+          if (window.chartInstance) {
+            window.chartInstance.destroy();
+            window.chartInstance = null;
+
+            // Clear and reset canvas for new Chart.js instance
+            const parent = document.getElementById('timeSeriesChart').parentNode;
+            document.getElementById('timeSeriesChart').remove();
+            const newCanvas = document.createElement('canvas');
+            newCanvas.id = 'timeSeriesChart';
+            parent.appendChild(newCanvas);
+          }
+
+          const datasets = [];
+          const yAxes = [];
+          let timeLabels = [];
+
+          const activeLayerTypes = getActiveLayerTypes();
+
+          if (activeLayerTypes.length === 0) {
+            // Ndocument.getElementById('graph-container')o active layers: show message and hide loading
+            document.getElementById('graph-loading').style.display = 'none';
+            alert("No active data layers on the map. Please enable overlays to see data.");
+            return;
+          }
+
+          // Determine modelGroup from active layer types
+          let modelGroup = '';
+          if (activeLayerTypes.some(t => t.startsWith('txla_') || t === 'currents' || t === 'winds')) {
+            modelGroup = 'TXLA';
+          } else if (activeLayerTypes.some(t => t.startsWith('goa_'))) {
+            modelGroup = 'GOA';
+          } else if (activeLayerTypes.some(t => t.startsWith('ngofs_'))) {
+            modelGroup = 'NGOFS';
+          } else if (activeLayerTypes.includes('hycom_currents')) {
+            modelGroup = 'HYCOM';
+          }
+
+          function getModelClosestTime(group) {
+            if (group === 'TXLA') {
+              return tx_la_closestTime || tx_la_max || (new Date().toISOString().split('.')[0] + 'Z');
+            }
+            if (group === 'GOA') {
+              return goa_chfs_closestTime || goa_chfs_max || (new Date().toISOString().split('.')[0] + 'Z');
+            }
+            if (group === 'HYCOM') {
+              return new Date().toISOString().split('.')[0] + 'Z';
+            }
+            return new Date().toISOString().split('.')[0] + 'Z';
+          }
+
+          const mapTimeISO = getModelClosestTime(modelGroup);
+          console.log("mapTimeISO", mapTimeISO);
+          // For each active layer type, fetch corresponding timeseries data
+          Promise.all(
+            activeLayerTypes.map((type, idx) => {
+            if (type === 'currents' || type === 'winds') {
+              // Layer names for currents and winds magnitude and direction
+              const layerNameMag = type === 'currents' ? 'u:v-mag' : 'u:v-mag'; // use u:v-mag for both if applicable
+              const layerNameDir = type === 'currents' ? 'u:v-dir' : 'u:v-dir';
+
+              const label = type === 'currents' ? 'Currents Speed (m/s)' : 'Winds Speed (m/s)';
+              const directionLabel = type === 'currents' ? 'Currents Direction (Ã‚Â°)' : 'Winds Direction (Ã‚Â°)';
+              const lineColor = type === 'currents' ? '#006400' : '#8B008B';
+
+              const baseUrl = 'https://gcoos5.geos.tamu.edu/thredds/wms/ROFS_latest/txla2_his_f_latest_z.nc'; // same base URL
+
+              // Your query params - include both magnitude and direction layers - here only magnitude is requested from WMS GetTimeseries 
+              const query = [
+                'service=WMS',
+                'REQUEST=GetTimeseries',
+                `LAYERS=${layerNameMag}`, // requesting magnitude layer for the plot line
+                'VERSION=1.1.1',
+                'SRS=EPSG:4326',
+                `QUERY_LAYERS=${layerNameMag}`,
+                'INFO_FORMAT=text/json',
+                'WIDTH=101',
+                'HEIGHT=101',
+                'X=50',
+                'Y=50',
+                `BBOX=${bbox}`,
+                `TIME=${tx_la_timeRange }`,
+                `ELEVATION=${elevation}`
+              ].join('&');
+
+              const url = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + query)}`;
+              console.log(`Fetching ${type} magnitude layer: ${url}`);
+
+              return robustJsonFetch(url).then(magData => {
+                // Fetch direction data separately or combined, here we simulate second request:
+                const queryDir = [
+                  'service=WMS',
+                  'REQUEST=GetTimeseries',
+                  `LAYERS=${layerNameDir}`, // requesting direction layer
+                  'VERSION=1.1.1',
+                  'SRS=EPSG:4326',
+                  `QUERY_LAYERS=${layerNameDir}`,
+                  'INFO_FORMAT=text/json',
+                  'WIDTH=101',
+                  'HEIGHT=101',
+                  'X=50',
+                  'Y=50',
+                  `BBOX=${bbox}`,
+                  `TIME=${tx_la_timeRange }`,
+                  `ELEVATION=${elevation}`
+                ].join('&');
+
+                const urlDir = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + queryDir)}`;
+                console.log(`Fetching ${type} direction layer: ${urlDir}`);
+
+                return robustJsonFetch(urlDir).then(dirData => {
+                  const values = magData?.ranges?.[layerNameMag]?.values || [];
+                  const directions = dirData?.ranges?.[layerNameDir]?.values || [];
+                  const time = magData?.domain?.axes?.t?.values || [];
+
+                  timeLabels = (timeLabels.length > 0) ? timeLabels : time;
+
+                  datasets.push({
+                    label: label,
+                    data: values,
+                    yAxisID: `y${idx}`,
+                    borderWidth: 1.5,
+                    pointRadius: 1.5,
+                    borderColor: lineColor,
+                    tension: 0.2,
+                    fill: false,
+                    directionAngles: directions,
+                    varType: type 
+                  });
+
+                  yAxes.push({
+                    id: `y${idx}`,
+                    type: 'linear',
+                    position: idx % 2 === 0 ? 'left' : 'right',
+                    color: lineColor,
+                    title: {
+                      display: true,
+                      text: label,
+                      color: lineColor,
+                      font: { size: 10 }
+                    },
+                    ticks: {
+                      color: lineColor,
+                      font: { size: 9 }
+                    },
+                    grid: { color: '#eee' },
+                    border: { color: lineColor }
+                  });
+                });
+              }).catch(e => {
+                console.warn(`Failed to fetch ${label} or direction data:`, e);
+              });
+            }
+
+              else if (
+                type === 'txla_temperature' ||
+                type === 'txla_salinity' ||
+                type === 'txla_elevation' 
+              ) {
+                const layerName =
+                  type === 'txla_temperature' ? 'temp' :
+                  type === 'txla_salinity' ? 'salt' : 'zeta';
+
+                const label =
+                  type === 'txla_temperature' ? 'Temperature (Ã‚Â°C)' :
+                  type === 'txla_salinity' ? 'Salinity (PSU)' :
+                  'Water Elevation (m)';
+
+                const lineColor =
+                  type === 'txla_temperature' ? '#ff4500' :
+                  type === 'txla_salinity' ? '#1e90ff' : '#32cd32';
+
+                const baseUrl = 'https://gcoos5.geos.tamu.edu/thredds/wms/ROFS_latest/txla2_his_f_latest_z.nc';
+
+                const query = [
+                  'service=WMS', 'REQUEST=GetTimeseries', `LAYERS=${layerName}`, 'VERSION=1.1.1', 'SRS=EPSG:4326',
+                  `QUERY_LAYERS=${layerName}`, 'INFO_FORMAT=text/json', 'WIDTH=101', 'HEIGHT=101', 'X=50', 'Y=50',
+                  `BBOX=${bbox}`, `TIME=${tx_la_timeRange }`, `ELEVATION=${elevation}`
+                ].join('&');
+
+                const url = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + query)}`;
+                console.log(`Fetching TXLA scalar layer: ${url}`);
+
+                return robustJsonFetch(url).then(data => {
+                  const values = data?.ranges?.[layerName]?.values || [];
+                  const time = data?.domain?.axes?.t?.values || [];
+
+                  timeLabels = (timeLabels.length > 0) ? timeLabels : time;
+
+                  datasets.push({
+                    label: label,
+                    data: values,
+                    yAxisID: `y${idx}`,
+                    borderWidth: 1.5,
+                    pointRadius: 1.5,
+                    borderColor: lineColor,
+                    tension: 0.2,
+                    fill: false,
+                    varType: type 
+                  });
+                  yAxes.push({
+                    id: `y${idx}`,
+                    type: 'linear',
+                    position: idx % 2 === 0 ? 'left' : 'right',
+                    color: lineColor,
+                    title: {
+                      display: true,
+                      text: label,
+                      color: lineColor,
+                      font: { size: 10 }
+                    },
+                    ticks: {
+                      color: lineColor,
+                      font: { size: 9 }
+                    },
+                    grid: { color: '#eee' },
+                    border: { color: lineColor }
+                  });
+                }).catch(e => {
+                  console.warn(`Failed to fetch ${label}:`, e);
+                });
+              }
+              else if (
+                type === 'goa_salinity' ||
+                type === 'goa_temperature' ||
+                type === 'goa_elevation'
+              ) {
+                const layerName =
+                  type === 'goa_salinity' ? 'salt' :
+                  type === 'goa_temperature' ? 'temp' : 'zeta';
+
+                const label =
+                  type === 'goa_salinity' ? 'GoA Salinity (PSU)' :
+                  type === 'goa_temperature' ? 'GoA Temperature (Ã‚Â°C)' :
+                  'GoA Water Elevation (m)';
+
+                const lineColor =
+                  type === 'goa_salinity' ? '#2196F3' :
+                  type === 'goa_temperature' ? '#FF9800' : '#7CB342';
+
+                const baseUrl = 'https://gcoos5.geos.tamu.edu/thredds/wms/GoA_CHFS_latestday/GoA-CHFS_ocean1km.nc';
+
+
+                const query = [
+                  'service=WMS', 'REQUEST=GetTimeseries', `LAYERS=${layerName}`, 'VERSION=1.1.1', 'SRS=EPSG:4326',
+                  `QUERY_LAYERS=${layerName}`, 'INFO_FORMAT=text/json', 'WIDTH=101', 'HEIGHT=101', 'X=50', 'Y=50',
+                  `BBOX=${bbox}`, `TIME=${goa_chfs_timeRange }`, `ELEVATION=${elevation}`
+                ].join('&');
+
+                const url = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + query)}`;
+                console.log(`Fetching GoA scalar layer: ${url}`);
+
+                return robustJsonFetch(url).then(data => {
+                  const values = data?.ranges?.[layerName]?.values || [];
+                  const time = data?.domain?.axes?.t?.values || [];
+
+                  timeLabels = (timeLabels.length > 0) ? timeLabels : time;
+
+                  datasets.push({
+                    label: label,
+                    data: values,
+                    yAxisID: `y${idx}`,
+                    borderWidth: 1.5,
+                    pointRadius: 1.5,
+                    borderColor: lineColor,
+                    tension: 0.2,
+                    fill: false,
+                    varType: type 
+                  });
+                  yAxes.push({
+                    id: `y${idx}`,
+                    type: 'linear',
+                    position: idx % 2 === 0 ? 'left' : 'right',
+                    color: lineColor,
+                    title: {
+                      display: true,
+                      text: label,
+                      color: lineColor,
+                      font: { size: 10 }
+                    },
+                    ticks: {
+                      color: lineColor,
+                      font: { size: 9 }
+                    },
+                    grid: { color: '#eee' },
+                    border: { color: lineColor }
+                  });
+                }).catch(e => {
+                  console.warn(`Failed to fetch ${label}:`, e);
+                });
+              }
+              else if(type === "ngofs_salinity" || type==="ngofs_temperature" || type==="ngofs_elevation"){
+                const layerName =
+                  type === 'ngofs_salinity' ? 'salt' :
+                  type === 'ngofs_temperature' ? 'temp' : 'zeta';
+
+                const label =
+                  type === 'ngofs_salinity' ? 'NGOFS Salinity (PSU)' :
+                  type === 'ngofs_temperature' ? 'NGOFS Temperature (Ã‚Â°C)' :
+                  'NGOFS Water Elevation (m)';
+
+                const lineColor =
+                  type === 'ngofs_salinity' ? '#2196F3' :
+                  type === 'ngofs_temperature' ? '#FF9800' : '#7CB342';
+
+                const baseUrl = 'https://eds.ioos.us/wms';
+
+
+                const query = [
+                  'service=WMS', 'REQUEST=GetTimeseries', `LAYERS=NGOFS2_RG/${layerName}`, 'VERSION=1.1.1', 'SRS=EPSG:4326',
+                  `QUERY_LAYERS=NGOFS2_RG/${layerName}`, 'INFO_FORMAT=text/json', 'WIDTH=101', 'HEIGHT=101', 'X=50', 'Y=50',
+                  `BBOX=${bbox}`, `TIME=${timeRange}`, `ELEVATION=${elevation}`
+                ].join('&');
+
+                const url = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + query)}`;
+                console.log(`Fetching NGOFS scalar layer: ${url}`);
+
+                return robustJsonFetch(url).then(data => {
+                  const values = data?.ranges?.[layerName]?.values || [];
+                  const time = data?.domain?.axes?.t?.values || [];
+
+                  timeLabels = (timeLabels.length > 0) ? timeLabels : time;
+
+                  datasets.push({
+                    label: label,
+                    data: values,
+                    yAxisID: `y${idx}`,
+                    borderWidth: 1.5,
+                    pointRadius: 1.5,
+                    borderColor: lineColor,
+                    tension: 0.2,
+                    fill: false,
+                    varType: type 
+                  });
+                  yAxes.push({
+                    id: `y${idx}`,
+                    type: 'linear',
+                    position: idx % 2 === 0 ? 'left' : 'right',
+                    color: lineColor,
+                    title: {
+                      display: true,
+                      text: label,
+                      color: lineColor,
+                      font: { size: 10 }
+                    },
+                    ticks: {
+                      color: lineColor,
+                      font: { size: 9 }
+                    },
+                    grid: { color: '#eee' },
+                    border: { color: lineColor }
+                  });
+                }).catch(e => {
+                  console.warn(`Failed to fetch ${label}:`, e);
+                });
+              }
+              else if (type === 'ngofs_currents') {
+              // Layer names for currents and winds magnitude and direction
+              const layerNameMag = 'u_eastward:v_northward-mag';
+              const layerNameDir = 'u_eastward:v_northward-dir';
+
+              const label = 'Currents Speed (m/s)';
+              const directionLabel = 'Currents Direction (Ã‚Â°)';
+              const lineColor = '#006400';
+
+              const baseUrl = 'https://eds.ioos.us/wms'; // same base URL
+
+              // Your query params - include both magnitude and direction layers - here only magnitude is requested from WMS GetTimeseries 
+              const query = [
+                'service=WMS',
+                'REQUEST=GetTimeseries',
+                `LAYERS=NGOFS2_RG/${layerNameMag}`, // requesting magnitude layer for the plot line
+                'VERSION=1.1.1',
+                'SRS=EPSG:4326',
+                `QUERY_LAYERS=NGOFS2_RG/${layerNameMag}`,
+                'INFO_FORMAT=text/json',
+                'WIDTH=101',
+                'HEIGHT=101',
+                'X=50',
+                'Y=50',
+                `BBOX=${bbox}`,
+                `TIME=${timeRange}`,
+                `ELEVATION=${elevation}`,
+              ].join('&');
+
+              const url = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + query)}`;
+              console.log(`Fetching ${type} magnitude layer: ${url}`);
+
+              return robustJsonFetch(url).then(magData => {
+                // Fetch direction data separately or combined, here we simulate second request:
+                const queryDir = [
+                  'service=WMS',
+                  'REQUEST=GetTimeseries',
+                  `LAYERS=NGOFS2_RG/${layerNameDir}`, // requesting direction layer
+                  'VERSION=1.1.1',
+                  'SRS=EPSG:4326',
+                  `QUERY_LAYERS=NGOFS2_RG/${layerNameDir}`,
+                  'INFO_FORMAT=text/json',
+                  'WIDTH=101',
+                  'HEIGHT=101',
+                  'X=50',
+                  'Y=50',
+                  `BBOX=${bbox}`,
+                  `TIME=${timeRange}`,
+                  `ELEVATION=${elevation}`,
+                ].join('&');
+
+                const urlDir = `/proxy-wms/?url=${encodeURIComponent(baseUrl + '?' + queryDir)}`;
+                console.log(`Fetching ${type} direction layer: ${urlDir}`);
+
+                return robustJsonFetch(urlDir).then(dirData => {
+                  const values = magData?.ranges?.[layerNameMag]?.values || [];
+                  const directions = dirData?.ranges?.[layerNameDir]?.values || [];
+                  const time = magData?.domain?.axes?.t?.values || [];
+
+                  timeLabels = (timeLabels.length > 0) ? timeLabels : time;
+
+                  datasets.push({
+                    label: label,
+                    data: values,
+                    yAxisID: `y${idx}`,
+                    borderWidth: 1.5,
+                    pointRadius: 1.5,
+                    borderColor: lineColor,
+                    tension: 0.2,
+                    fill: false,
+                    directionAngles: directions,
+                    varType: type 
+                  });
+
+                  yAxes.push({
+                    id: `y${idx}`,
+                    type: 'linear',
+                    position: idx % 2 === 0 ? 'left' : 'right',
+                    color: lineColor,
+                    title: {
+                      display: true,
+                      text: label,
+                      color: lineColor,
+                      font: { size: 10 }
+                    },
+                    ticks: {
+                      color: lineColor,
+                      font: { size: 9 }
+                    },
+                    grid: { color: '#eee' },
+                    border: { color: lineColor }
+                  });
+                });
+              }).catch(e => {
+                console.warn(`Failed to fetch ${label} or direction data:`, e);
+              });
+            } else if (type === 'hycom_currents') {
+              const baseDir = 'https://gulfhub.tamucc.edu/thredds/wms/UGOS3/MASTR_MODELS/hycom';
+              const layerName = 'water_u:water_v-group';
+              const label = 'HYCOM Currents Speed (m/s)';
+              const lineColor = '#1E90FF';
+              
+              // Get the base date from the latest model file (format: YYYY-MM-DD-HH)
+              const hycomFile = window.latestModelFiles.hycom;
+              console.log('HYCOM file:', hycomFile);
+              
+              // Extract the base date from the filename (e.g., '2025-08-25-12.2025-08-28-06.nc' -> '2025-08-25-12')
+              const match = hycomFile.match(/(\d{4}-\d{2}-\d{2}-\d{2})/);
+              if (!match) {
+                console.error('Could not parse HYCOM model date from:', hycomFile);
+                return Promise.resolve();
+              }
+              
+              // Parse the date components
+              const [year, month, day, hour] = match[1].split('-').map(Number);
+              const baseDate = new Date(Date.UTC(year, month - 1, day, hour));
+              
+              if (isNaN(baseDate.getTime())) {
+                console.error('Invalid date from HYCOM file:', match[1]);
+                return Promise.resolve();
+              }
+              
+              console.log('Using base date:', baseDate.toISOString());
+              const forecastFiles = generateHycomForecastFiles(baseDate);
+              console.log('Forecast files:', forecastFiles);
+              
+              // Array to collect all fetch promises
+              const fetchPromises = [];
+              const allValues = [];
+              const allTimes = [];
+              
+              forecastFiles.forEach(file => {
+                const query = [
+                  'service=WMS',
+                  'REQUEST=GetTimeseries',
+                  `LAYERS=${layerName}`,
+                  'VERSION=1.1.1',
+                  'SRS=EPSG:4326',
+                  `QUERY_LAYERS=${layerName}`,
+                  'INFO_FORMAT=text/json',
+                  'WIDTH=101',
+                  'HEIGHT=101',
+                  'X=50',
+                  'Y=50',
+                  `BBOX=${bbox}`,
+                  `TIME=${timeRange}`,
+                  'ELEVATION=0'
+                ].join('&');
+                
+                const url = `${baseDir}/${file}?${query}`;
+                const proxyUrl = `/proxy-wms/?url=${encodeURIComponent(url)}`;
+                
+                fetchPromises.push(
+                  robustJsonFetch(proxyUrl)
+                    .then(data => {
+                      console.log('HYCOM data response:', data);
+                      
+                      // Check if we have the required data in the response
+                      if (data?.ranges && data.domain?.axes?.t?.values) {
+                        // Extract magnitude, u, and v components
+                        const magnitude = data.ranges['water_u:water_v-mag']?.values || [];
+                        const u = data.ranges['water_u']?.values || [];
+                        const v = data.ranges['water_v']?.values || [];
+                        const direction = data.ranges['water_u:water_v-dir']?.values || [];
+                        const times = data.domain.axes.t.values;
+                        
+                        // Use the first available value (magnitude is preferred)
+                        const values = magnitude.length > 0 ? magnitude : 
+                                     u.length > 0 && v.length > 0 ? 
+                                     u.map((uVal, i) => Math.sqrt(Math.pow(uVal, 2) + Math.pow(v[i] || 0, 2))) : [];
+                        
+                        // Add data points if we have values
+                        if (values.length > 0 && times.length > 0) {
+                          allValues.push(...values);
+                          allTimes.push(...times);
+                          console.log(`Added ${values.length} data points from ${file}`);
+                        } else {
+                          console.warn('No valid data points found in response');
+                        }
+                      } else {
+                        console.warn('Invalid data format in response:', data);
+                      }
+                    })
+                    .catch(e => {
+                      console.warn(`Failed to fetch HYCOM data from ${file}:`, e);
+                    })
+                );
+              });
+              
+              // Wait for all fetches to complete
+              return Promise.all(fetchPromises).then(() => {
+                if (allValues.length === 0) {
+                  console.warn('No HYCOM data found for the selected location');
+                  return;
+                }
+                
+                // Sort data by time and ensure we have valid values
+                const sortedData = allTimes
+                  .map((time, i) => ({
+                    time: new Date(time),
+                    value: parseFloat(allValues[i])
+                  }))
+                  .filter(item => !isNaN(item.value) && item.time instanceof Date && !isNaN(item.time.getTime()))
+                  .sort((a, b) => a.time - b.time);
+                
+                if (sortedData.length === 0) {
+                  console.warn('No valid data points after filtering');
+                  return;
+                }
+                
+                // Extract sorted times and values
+                const sortedTimes = sortedData.map(d => d.time);
+                const sortedValues = sortedData.map(d => d.value);
+                
+                console.log(`Processed ${sortedValues.length} valid data points`);
+                
+                timeLabels = (timeLabels.length > 0) ? timeLabels : sortedTimes;
+                
+                datasets.push({
+                  label: label,
+                  data: sortedValues,
+                  yAxisID: `y${idx}`,
+                  borderWidth: 1.5,
+                  pointRadius: 1.5,
+                  borderColor: lineColor,
+                  tension: 0.2,
+                  fill: false,
+                  varType: 'hycom_currents'
+                });
+
+                yAxes.push({
+                  id: `y${idx}`,
+                  type: 'linear',
+                  position: idx % 2 === 0 ? 'left' : 'right',
+                  color: lineColor,
+                  title: {
+                    display: true,
+                    text: label,
+                    color: lineColor,
+                    font: { size: 10 }
+                  },
+                  ticks: {
+                    color: lineColor,
+                    font: { size: 9 }
+                  },
+                  grid: { color: '#eee' },
+                  border: { color: lineColor }
+                });
+              });
+            } else {
+                // Unknown/unsupported layer type - just resolve immediately
+                return Promise.resolve();
+              }
+            })
+          )
+          .then(() => {
+            // If no datasets collected, show message instead of empty chart
+            if (datasets.length === 0) {
+              // Hide chart, show the message inside the graph container
+              document.getElementById('graph-loading').style.display = 'none';
+              const msgDiv = document.getElementById('no-data-message');
+              if (msgDiv) {
+                msgDiv.innerText = 'No time series data available.';
+                msgDiv.style.display = 'block';
+              }
+
+              // Hide chart itself
+              document.getElementById('timeSeriesChart').style.display = 'none';
+
+              // Hide "Show Depth Profile" button
+              const profileBtn = document.getElementById('profile-btn');
+              if (profileBtn) profileBtn.style.display = 'none';
+
+              // Hide download chart button
+              const downloadDropdown = document.getElementById('timeseries-download-dropdown');
+              if (downloadDropdown) downloadDropdown.style.display = 'none';
+
+              // Hide close graph button
+              const closeGraphBtn = document.getElementById('close-graph');
+              if (closeGraphBtn) closeGraphBtn.style.display = 'none';
+
+              return;
+            }
+
+
+
+            // Call your existing showGraph function with all data
+            showGraph(timeLabels, datasets, yAxes, lat, lon, mapTimeISO);
+          })
+          .catch(e => {
+            console.error("Error fetching some time series data:", e);
+            alert("Some errors occurred while loading data. Please check console.");
+          })
+          .finally(() => {
+            document.getElementById('graph-loading').style.display = 'none';
+          });
+        }
+
+        // Finally, attach click event to map
+        map.on('click', handleMapClick);
+        function formatDepthTime(isoTime) {
+          // Example: 2025-08-07T09:00:00Z => "2025-08-07 09:00 UTC"
+          const d = new Date(isoTime);
+          if (isNaN(d)) return isoTime;
+          return d.toISOString().replace('T', ' ').replace(/:00\.000Z$/, ' UTC').slice(0, 16) + ' UTC';
+        }
+
+
+        function fetchDepthData(isoTime, layerType) {
+          console.log("depth data with", layerType);
+          const bbox = lastClickBBox;
+
+          // show container + loading
+          const depthContainer = document.getElementById('depth-container');
+          const depthLoading = document.getElementById('depth-loading');
+          depthContainer.style.display = 'flex';
+          depthLoading.style.display = 'flex';
+
+          if (window.depthChartInstance) window.depthChartInstance.destroy();
+
+          // unsupported layers
+          if (
+            layerType === 'goa_salinity' ||
+            layerType === 'goa_temperature' ||
+            layerType === 'goa_elevation' ||
+            layerType === 'winds' ||
+            layerType === 'txla_elevation' ||
+            layerType === 'ngofs_elevation'
+          ) {
+            showNoDepthData("Depth profile not available for this variable.");
+            depthLoading.style.display = 'none';
+            depthContainer.style.display = 'none';
+            return;
+          }
+
+          let fetchType = null;
+          if (layerType === 'currents') fetchType = 'currents';
+          else if (layerType === 'txla_temperature') fetchType = 'temperature';
+          else if (layerType === 'txla_salinity') fetchType = 'salinity';
+          else if(layerType === 'ngofs_currents') fetchType = 'currents';
+          else if(layerType === 'ngofs_temperature') fetchType = 'temperature';
+          else if(layerType === 'ngofs_salinity') fetchType = 'salinity';
+          else {
+            showNoDepthData();
+            depthLoading.style.display = 'none';
+            depthContainer.style.display = 'none';
+            return;
+          }
+
+          fetchScalarData(isoTime, bbox, fetchType, layerType)
+            .then(ds => {
+              if (!ds || !ds.data || ds.data.length === 0) {
+                showNoDepthData();
+                return;
+              }
+
+              const ctx = document.getElementById('depthChart').getContext('2d');
+              const depths = ds.data.map(p => p.y);           // negative values
+              const minDepth = Math.min(...depths, -1);       // ensure some negative
+              const formattedTitleDate = new Date(isoTime).toLocaleString('en-US', {
+                year: 'numeric', month: 'short', day: '2-digit',
+                hour: 'numeric', minute: '2-digit', hour12: true
+              });
+
+              window.depthChartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: [ds] },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  layout: { padding: { top: 10, bottom: 10, left: 10, right: 10 } },
+                  interaction: { mode: 'nearest', intersect: false },
+                  scales: {
+                    y: {
+                      // reverse: true,                   // 0 at top
+                      suggestedMax: 0,                 // make sure 0 is included
+                      min: minDepth,                   // most negative
+                      ticks: {
+                        stepSize: 10,                 // -0, -10, -20â€¦ (adjust as needed)
+                        callback: v => v              // show negatives as-is
+                      },
+                      title: { display: true, text: 'Depth (m)' }
+                    },
+                    x: {
+                      title: { display: true, text: ds.xLabel || 'Value' }
+                    }
+                  },
+                  plugins: {
+                    legend: { display: false },
+                    title: {
+                      display: true,
+                      // ðŸ‘‡ chart title as requested
+                      text: [
+                        `Model Data (${formattedTitleDate})`,
+                        `${ds.xLabel} @ -1m`
+                      ],                      
+                      font: { size: 13 }
+                    },
+                    tooltip: {
+                      callbacks: {
+                        title: () => '', // no date in tooltip; it's in the chart title
+                        label: (ctx) => {
+                          const val = ctx.parsed.x;
+                          const z  = ctx.parsed.y; // already negative
+                          const pretty = (n) => (Number.isFinite(n) ? n.toFixed(3) : n);
+                          return `${ds.labelBase} @ ${z} m: ${pretty(val)}`;
+                        }
+                      }
+                    }
+                  },
+                  elements: {
+                    line: { tension: 0.25 },
+                    point: { radius: 3, hitRadius: 8 } // better hover/selection
+                  }
+                }
+              });
+
+              // show widgets
+              document.getElementById('no-depth-message').style.display = 'none';
+              document.getElementById('depthChart').style.display = 'block';
+              document.getElementById('depth-download-dropdown').style.display = 'block';
+            })
+            .catch(err => {
+              console.error(err);
+              showNoDepthData();
+            })
+            .finally(() => {
+              document.getElementById('depth-loading').style.display = 'none';
+            });
+        }
+
+
+
+        function fetchScalarData(isoTime, bbox, type, layerType) {
+          let baseUrl, layerName, paramKey, label, color, style, labelBase;
+
+          if (layerType.startsWith('txla_') || layerType === 'currents') {
+            baseUrl = 'https://gcoos5.geos.tamu.edu/thredds/wms/ROFS_latest/txla2_his_f_latest_z.nc';
+
+            if (type === 'temperature' || layerType === 'txla_temperature') {
+              layerName = 'temp'; paramKey = 'temp';
+              label = 'Temperature (Â°C)'; labelBase = 'Temperature';
+              color = '#ff4500'; style = 'default-scalar/default';
+            } else if (type === 'salinity' || layerType === 'txla_salinity') {
+              layerName = 'salt'; paramKey = 'salt';
+              label = 'Salinity (psu)'; labelBase = 'Salinity';
+              color = '#1e90ff'; style = 'default-scalar/default';
+            } else if (type === 'currents' || layerType === 'txla_currents' || layerType === 'currents') {
+              // For currents, we'll fetch both u and v components
+              return Promise.all([
+                fetchCurrentComponent(bbox, isoTime, 'u'),
+                fetchCurrentComponent(bbox, isoTime, 'v')
+              ]).then(([uData, vData]) => {
+                if (!uData || !vData) {
+                  throw new Error("Could not fetch current components");
+                }
+
+                // Calculate magnitude: sqrt(u² + v²)
+                const z = TXLA_ELEVATIONS;
+                const uVals = uData.ranges?.u?.values || [];
+                const vVals = vData.ranges?.v?.values || [];
+                
+                const n = Math.min(z.length, uVals.length, vVals.length);
+                const points = [];
+                
+                for (let i = 0; i < n; i++) {
+                  const depth = z[i];
+                  const u = uVals[i];
+                  const v = vVals[i];
+                  
+                  if (u !== null && v !== null && Number.isFinite(depth)) {
+                    const magnitude = Math.sqrt(u * u + v * v);
+                    points.push({ 
+                      x: magnitude, 
+                      y: -Math.abs(depth),
+                      u: u,
+                      v: v
+                    });
+                  }
+                }
+
+                // Add surface point if needed
+                if (!points.some(pt => pt.y === 0)) {
+                  points.unshift({ x: null, y: 0, u: null, v: null });
+                }
+
+                return {
+                  label: 'Current Speed (m/s)',
+                  labelBase: 'Current Speed',
+                  xLabel: 'Current Speed (m/s)',
+                  data: points,
+                  borderColor: '#006400',
+                  borderWidth: 1.4,
+                  pointBackgroundColor: '#006400',
+                  pointRadius: 0,
+                  hitRadius: 8,
+                  tension: 0.2,
+                  showLine: true,
+                  // Store components for vector display if needed
+                  vectorData: points.map(p => ({u: p.u, v: p.v, y: p.y}))
+                };
+              });
+            } else {
+              return Promise.reject("Depth profile is not supported for this layer.");
+            }
+
+            // Helper function to fetch a single current component
+            function fetchCurrentComponent(bbox, time, component) {
+              const queryParams = [
+                'service=WMS', 'REQUEST=GetVerticalProfile',
+                `LAYERS=${component}`, 'VERSION=1.1.1', 'SRS=EPSG:4326',
+                `QUERY_LAYERS=${component}`, 'INFO_FORMAT=text/json',
+                'WIDTH=101', 'HEIGHT=101', 'X=50', 'Y=50',
+                `BBOX=${bbox}`, `TIME=${encodeURIComponent(time)}`,
+                'STYLES=default-scalar/default', 'FORMAT=image/png'
+              ];
+              const proxy = `/proxy-wms/?url=${encodeURIComponent(`${baseUrl}?${queryParams.join('&')}`)}`;
+              return fetch(proxy).then(r => r.json());
+            }
+
+            const queryParams = [
+              'service=WMS', 'REQUEST=GetVerticalProfile',
+              `LAYERS=${layerName}`, 'VERSION=1.1.1', 'SRS=EPSG:4326',
+              `QUERY_LAYERS=${layerName}`, 'INFO_FORMAT=text/json',
+              'WIDTH=101', 'HEIGHT=101', 'X=50', 'Y=50',
+              `BBOX=${bbox}`, `TIME=${encodeURIComponent(isoTime)}`,
+              `STYLES=${style}`, 'FORMAT=image/png'
+            ];
+            const proxy = `/proxy-wms/?url=${encodeURIComponent(`${baseUrl}?${queryParams.join('&')}`)}`;
+
+            return fetch(proxy).then(r => r.json()).then(data => {
+              const z = TXLA_ELEVATIONS;                                  // depths (positive down)
+              const vals = data.ranges?.[paramKey]?.values || [];
+              if (!Array.isArray(z) || !Array.isArray(vals) || z.length === 0 || vals.length === 0) {
+                throw new Error(`No valid depth or ${label} data`);
+              }
+
+              const n = Math.min(z.length, vals.length);
+              const points = [];
+              for (let i = 0; i < n; i++) {
+                const depth = z[i];
+                const val = vals[i];
+                if (val !== null && Number.isFinite(depth)) {
+                  points.push({ x: val, y: -Math.abs(depth) });           // store as negative
+                }
+              }
+
+              // ensure surface tick at 0 m (null value so it won't draw a point there)
+              if (!points.some(pt => pt.y === 0)) points.unshift({ x: null, y: 0 });
+
+              return {
+                // label text not used in title anymore; keep a clean label
+                label: label,              // dataset legend (hidden)
+                labelBase,                 // for tooltip builder
+                xLabel: label,             // x-axis title
+                data: points,
+                borderColor: color,
+                borderWidth: 1.4,
+                pointBackgroundColor: color,
+                pointRadius: 0,            // we rely on hover radius for selection
+                hitRadius: 8,
+                tension: 0.2,
+                showLine: true
+              };
+            });
+          }
+
+          else if(layerType.startsWith('ngofs_')){
+            function roundToPast3Hour(timestampStr) {
+              const date = new Date(timestampStr);
+              const roundedHour = Math.ceil(date.getUTCHours() / 3) * 3;
+              return new Date(Date.UTC(
+                date.getUTCFullYear(),
+                date.getUTCMonth(),
+                date.getUTCDate(),
+                roundedHour,
+                0,
+                0
+              )).toISOString().replace(/\.\d{3}Z$/, 'Z');
+            }
+
+            baseUrl = 'https://eds.ioos.us/wms';
+            if (type === 'temperature' || layerType === 'ngofs_temperature') {
+              layerName = 'NGOFS2_RG/temp'; paramKey = 'temp';
+              label = 'Temperature (Â°C)'; labelBase = 'Temperature';
+              color = '#ff4500'; style = 'raster/seq_Reds';
+            } else if (type === 'salinity' || layerType === 'ngofs_salinity') {
+              layerName = 'NGOFS2_RG/salt'; paramKey = 'salt';
+              label = 'Salinity (psu)'; labelBase = 'Salinity';
+              color = '#1e90ff'; style = 'raster/psu-viridis';
+            } else if (type === 'currents' || layerType === 'ngofs_currents' || layerType === 'currents') {
+              layerName = 'NGOFS2_RG/u_eastward:v_northward-group'; paramKey = 'u_eastward:v_northward-mag';
+              label = 'Current Magnitude (m/s)'; labelBase = 'Current Magnitude';
+              color = '#006400'; style = '';
+            } else {
+              return Promise.reject("Depth profile is not supported for this layer.");
+            }
+
+            const queryParams = [
+              'service=WMS', 'REQUEST=GetVerticalProfile',
+              `LAYERS=${layerName}`, 'VERSION=1.1.1', 'SRS=EPSG:4326',
+              `QUERY_LAYERS=${layerName}`, 'INFO_FORMAT=text/json',
+              'WIDTH=101', 'HEIGHT=101', 'X=50', 'Y=50',
+              `BBOX=${bbox}`, `TIME=${encodeURIComponent(roundToPast3Hour(isoTime))}`,
+              `STYLES=${style}`, 'FORMAT=image/png','ELEVATION=0/1500','EXCEPTIONS=application/vnd.ogc.se_xml'
+            ];
+            const proxy = `/proxy-wms/?url=${encodeURIComponent(`${baseUrl}?${queryParams.join('&')}`)}`;
+
+            return fetch(proxy).then(r => r.json()).then(data => {
+              const z = data?.domain.axes.z.values;                               // depths (positive down)
+              const vals = data.ranges?.[paramKey]?.values || [];
+              if (!Array.isArray(z) || !Array.isArray(vals) || z.length === 0 || vals.length === 0) {
+                throw new Error(`No valid depth or ${label} data`);
+              }
+
+              const n = Math.min(z.length, vals.length);
+              const points = [];
+              for (let i = 0; i < n; i++) {
+                const depth = z[i];
+                const val = vals[i];
+                if (val !== null && Number.isFinite(depth)) {
+                  points.push({ x: val, y: -Math.abs(depth) });           // store as negative
+                }
+              }
+
+              // ensure surface tick at 0 m (null value so it won't draw a point there)
+              if (!points.some(pt => pt.y === 0)) points.unshift({ x: null, y: 0 });
+
+              return {
+                // label text not used in title anymore; keep a clean label
+                label: label,              // dataset legend (hidden)
+                labelBase,                 // for tooltip builder
+                xLabel: label,             // x-axis title
+                data: points,
+                borderColor: color,
+                borderWidth: 1.4,
+                pointBackgroundColor: color,
+                pointRadius: 0,            // we rely on hover radius for selection
+                hitRadius: 8,
+                tension: 0.2,
+                showLine: true
+              };
+            });
+          }
+
+          return Promise.reject("Depth profile is not supported for this layer.");
+        }
+
+
+        function downloadChart(chartInstance, format) {
+            if (!window.chartInstance) return;
+
+            const canvas = window.chartInstance.canvas;
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Create a new canvas with white background
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = width;
+            exportCanvas.height = height;
+            const ctx = exportCanvas.getContext('2d');
+
+            // Fill white background
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw the chart on top
+            ctx.drawImage(canvas, 0, 0);
+
+            if (['png', 'jpeg'].includes(format)) {
+              const link = document.createElement('a');
+              link.href = exportCanvas.toDataURL(`image/${format}`);
+              link.download = `chart.${format}`;
+              link.click();
+             } else if (format === 'csv') {
+              const labels = window.chartInstance.data.labels;
+              const values = window.chartInstance.data.datasets[0].data;
+
+              // Format header
+              let csv = `"Time","${window.chartInstance.data.datasets[0].label}"\n`;
+
+              // Format each row with desired time and value
+              csv += labels.map((label, i) => {
+                const date = new Date(label);
+                const formattedTime = date.getFullYear() + "-" +
+                  String(date.getMonth() + 1).padStart(2, '0') + "-" +
+                  String(date.getDate()).padStart(2, '0') + " " +
+                  String(date.getHours()).padStart(2, '0') + ":" +
+                  String(date.getMinutes()).padStart(2, '0') + ":" +
+                  String(date.getSeconds()).padStart(2, '0');
+
+                return `"${formattedTime}",${values[i]}`;
+              }).join('\n');
+
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(blob);
+              link.download = `chart.csv`;
+              link.click();
+            } else if (format === 'pdf') {
+              const imgData = exportCanvas.toDataURL("image/png");
+              const pdf = new window.jspdf.jsPDF();
+              pdf.addImage(imgData, 'PNG', 15, 40, 180, 100);
+              pdf.save(`chart.pdf`);
+              } else if (format === 'svg') {
+                const canvas = window.chartInstance.canvas;
+                const width = canvas.width;
+                const height = canvas.height;
+                const dataUrl = canvas.toDataURL("image/png");
+
+                const svg = `
+                  <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+                    <rect width="100%" height="100%" fill="white"/>
+                    <image href="${dataUrl}" x="0" y="0" height="${height}" width="${width}"/>
+                  </svg>
+                `;
+
+                const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `chart.svg`;
+                link.click();
+              } else {
+              alert("Unsupported format.");
+            }
+          }
+
+
+          function showGraph(timeLabels, datasets, yAxes, lat, lon, mapTimeISO) {
+            console.log("âœ… showGraph is called with", datasets.length, "datasets");
+
+            const ctx = document.getElementById('timeSeriesChart').getContext('2d');
+            const profileBtn = document.getElementById('profile-btn');
+            document.getElementById('graph-container').style.display = 'block';
+            document.getElementById('timeSeriesChart').style.display = 'block';
+            document.getElementById('no-data-message').style.display = 'none';
+            document.getElementById('profile-btn').style.display = 'inline-block';
+            document.getElementById('timeseries-download-dropdown').style.display = 'block';
+            document.getElementById('close-graph').style.display = 'inline-block';
+
+
+
+
+            // Determine layerType from datasets
+            const layerType = datasets[0]?.varType;
+
+            // Hide profile button for specific layerTypes
+            if (
+              layerType === 'goa_salinity' ||
+              layerType === 'goa_temperature' ||
+              layerType === 'goa_elevation' ||
+              layerType === 'winds' || 
+              layerType === 'txla_elevation' ||
+              layerType === 'ngofs_elevation'
+            ) {
+              profileBtn.style.display = 'none';
+            } else {
+              profileBtn.style.display = 'inline-block'; // or 'block' depending on your layout
+              profileBtn.disabled = false;
+
+              if (window.chartInstance) window.chartInstance.destroy();
+
+              // Replace button to avoid duplicate event listeners
+              const newBtn = profileBtn.cloneNode(true);
+              profileBtn.parentNode.replaceChild(newBtn, profileBtn);
+
+              newBtn.addEventListener('click', () => {
+                console.log("âœ… depth profile button is clicked");
+                if (!window.chartInstance || !window.chartInstance.data || !window.chartInstance.data.labels.length) {
+                  alert('No time series data available to show depth profile.');
+                  return;
+                }
+
+                const times = window.chartInstance.data.labels;
+                const latestTime = times[times.length - 1];
+              
+                fetchDepthData(mapTimeISO, layerType);
+              });
+            }
+
+
+
+            Chart.register(directionArrowPlugin);
+
+            // Current time (for map time line)
+            const now = new Date();
+            const currentTimeISO = now.toISOString().split('.')[0] + 'Z';
+
+            window.chartInstance = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: timeLabels,
+                datasets: datasets.map(ds => ({
+                  ...ds,
+                  borderWidth: 1.2,
+                  pointRadius: 1.5,
+                  tension: 0.25
+                }))
+              },
+              options: {
+                responsive: true,
+                scales: {
+                  x: {
+                    type: 'time',
+                    time: { unit: 'hour' },
+                    grid: {
+                      color: '#eee',
+                      drawTicks: true,
+                      drawOnChartArea: false // âŒ no vertical grid lines
+                    },
+                    ticks: {
+                      font: { size: 8 },
+                      color: '#444',
+                      maxTicksLimit: 10,
+                      autoSkip: true,
+                      padding: 15,
+                      maxRotation: 0,
+                      minRotation: 0,
+                      callback: function(value) {
+                        const date = new Date(value);
+                        if (isNaN(date)) return '';
+                        const dateOptions = { month: '2-digit', day: '2-digit', year: '2-digit' };
+                        const timeOptions = {
+                          hour: '2-digit', minute: '2-digit', hour12: true, timeZoneName: 'short'
+                        };
+                        const dateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(date);
+                        const timeStr = new Intl.DateTimeFormat('en-US', timeOptions)
+                          .format(date)
+                          .replace(/CST|GMT.*$/, 'CDT');
+                        return [dateStr, timeStr];
+                      }
+                    }
+                  },
+                  ...Object.fromEntries(
+                    yAxes.map(y => [y.id, {
+                      ...y,
+                      grid: { color: '#eee' },
+                      ticks: { font: { size: 10 }, color: y.color }
+                    }])
+                  )
+                },
+                plugins: {
+                  title: {
+                    display: true,
+                    text: `Time Series @ Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`,
+                    font: { size: 11 }
+                  },
+                  legend: {
+                    display: false
+                  },
+                  tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                      label: (ctx) => {
+                        const index = ctx.dataIndex;
+                        const datasetIndex = ctx.datasetIndex;
+                        const dataset = datasets[datasetIndex];
+                        const value = ctx.formattedValue;
+                        const dir = dataset.directionAngles?.[index];
+                        let label = `${dataset.label}: ${value}`;
+                        if (dir !== undefined) {
+                          label += `, Direction: ${dir.toFixed(1)}Â°`;
+                        }
+                        return label;
+                      }
+                    }
+                  },
+                  annotation: {
+                    annotations: {
+                      mapTimeLine: {
+                        type: 'line',
+                        xMin: mapTimeISO,
+                        xMax: mapTimeISO,
+                        borderColor: 'black',
+                        borderWidth: 1,
+                        borderDash: [4, 4],
+                        label: {
+                          enabled: true,
+                          content: 'Map Time',
+                          xAdjust: 4,
+                          rotation: 90,
+                          backgroundColor: 'rgba(0,0,0,0)',
+                          color: '#000',
+                          font: { size: 9 }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              plugins: [directionArrowPlugin]
+            });
+
+            // Optional: Click on chart for depth at specific time
+            document.getElementById('timeSeriesChart').onclick = function(evt) {
+              const points = window.chartInstance.getElementsAtEventForMode(
+                evt,
+                'nearest',
+                { intersect: true },
+                false
+              );
+              if (points.length > 0) {
+                const index = points[0].index;
+                const time = window.chartInstance.data.labels[index];
+                // Call fetchDepthData directly without checking supportsDepth
+                console.log(time)
+                fetchDepthData(time, layerType);
+              }
+            };
+
+            // Close Graph button click event
+            document.getElementById('close-graph').onclick = function () {
+              // Hide the time series graph
+              document.getElementById('graph-container').style.display = 'none';
+              
+              // Also hide the depth profile
+              document.getElementById('depth-container').style.display = 'none';
+              
+              // Optional: Destroy chart instances to free memory
+              if (window.chartInstance) {
+                window.chartInstance.destroy();
+                window.chartInstance = null;
+              }
+              if (window.depthChartInstance) {
+                window.depthChartInstance.destroy();
+                window.depthChartInstance = null;
+              }
+            };
+
+
+          }
+
+
+        // Refined arrow drawing to look more like a classic arrow shape
+
+        const directionArrowPlugin = {
+          id: 'directionArrows',
+          afterDatasetsDraw(chart) {
+            const ctx = chart.ctx;
+            const metaSets = chart.getSortedVisibleDatasetMetas();
+
+            const arrowsBaseY = chart.chartArea.bottom + 12; // Below plot area but above canvas edge
+
+            metaSets.forEach((meta, datasetIdx) => {
+              const dataset = meta._dataset;
+              const directions = dataset.directionAngles;
+              if (!directions || !Array.isArray(directions)) return;
+
+              const lineColor = dataset.borderColor || 'black';
+              const yOffset = arrowsBaseY + datasetIdx * 14;
+
+              meta.data.forEach((point, index) => {
+                const angle = directions[index];
+                if (angle === undefined) return;
+
+                const x = point.x;
+
+                ctx.save();
+                ctx.translate(x, yOffset);
+                ctx.rotate((angle - 0) * Math.PI / 180);
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -10);
+                ctx.strokeStyle = lineColor;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, -10);
+                ctx.lineTo(3, -6);
+                ctx.lineTo(-3, -6);
+                ctx.closePath();
+                ctx.fillStyle = lineColor;
+                ctx.fill();
+
+                ctx.restore();
+              });
+            });
+          }
+        };
+
+
+
+
+        function drawArrow(ctx, x, y, angleDeg) {
+          const len = 12;
+          const angle = angleDeg * Math.PI / 180;
+
+          const endX = x + len * Math.cos(angle);
+          const endY = y - len * Math.sin(angle);
+
+          ctx.save();
+          ctx.strokeStyle = '#444';
+          ctx.fillStyle = '#444';
+          ctx.lineWidth = 1.2;
+
+          // shaft
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(endX, endY);
+          ctx.stroke();
+
+          // head
+          const headLength = 6;
+          const headAngle = Math.PI / 6;
+
+          const leftX = endX - headLength * Math.cos(angle - headAngle);
+          const leftY = endY + headLength * Math.sin(angle - headAngle);
+
+          const rightX = endX - headLength * Math.cos(angle + headAngle);
+          const rightY = endY + headLength * Math.sin(angle + headAngle);
+
+          ctx.beginPath();
+          ctx.moveTo(endX, endY);
+          ctx.lineTo(leftX, leftY);
+          ctx.lineTo(rightX, rightY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        function showNoDepthData() {
+          document.getElementById('depthChart').style.display = 'none';
+          document.getElementById('no-depth-message').style.display = 'block';
+          document.getElementById('depth-download-dropdown').style.display = 'none';
+        }
+
+
+
+
+            $(document).ready(function() {
+              let dropdownTimeout;
+
+              $('.download-dropdown').on('mouseenter', function() {
+                clearTimeout(dropdownTimeout);
+                $(this).find('.download-options').stop(true, true).slideDown(100);
+              }).on('mouseleave', function() {
+                const $this = $(this);
+                dropdownTimeout = setTimeout(function() {
+                  $this.find('.download-options').stop(true, true).slideUp(100);
+                }, 300); // delay to prevent flicker
+              });
+
+              $('.download-options').on('mouseenter', function() {
+                clearTimeout(dropdownTimeout);
+              }).on('mouseleave', function() {
+                const $parent = $(this).closest('.download-dropdown');
+                dropdownTimeout = setTimeout(function() {
+                  $parent.find('.download-options').stop(true, true).slideUp(100);
+                }, 300);
+              });
+            });
+
+        window.downloadChart = downloadChart;
+
+
+            })();
+      });
+
+  
+
+        </script>
+  
+    </div>                                                                                                                                                                          
+
+{% endblock %}
+
